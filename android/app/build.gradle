@@ -19,7 +19,7 @@ android {
     namespace = "com.piratecinema.app"
     compileSdk = rootProject.ext.compileSdkVersion
     // A separately installed, release-signed QA profile never replaces the user's debug data.
-    testBuildType = (project.hasProperty('pirateQa') || project.hasProperty('pirateDev')) ? 'release' : 'debug'
+    testBuildType = project.hasProperty('pirateQa') ? 'release' : 'debug'
     defaultConfig {
         applicationId "com.piratecinema.app"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -66,6 +66,9 @@ repositories {
 }
 
 dependencies {
+    implementation 'androidx.media3:media3-exoplayer:1.9.4'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.9.4'
+    implementation 'androidx.media3:media3-ui:1.9.4'
     implementation 'dev.ffmpegkit-maintained:ffmpeg-kit-min-gpl:8.1.9'
     // The published POM omits this runtime dependency used by FFmpegKitConfig.
     implementation 'com.arthenica:smart-exception-java:0.2.1'

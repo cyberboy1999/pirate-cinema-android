@@ -114,14 +114,14 @@ test("Android librqbit grows large cache files on demand and preserves 64-bit of
   assert.match(file,/cfg\(all\(unix, target_pointer_width = "32"\)\)[\s\S]*self\.pwrite_all\(offset \+ written as u64/);
 });
 
-test("Android uses only the system player",()=>{
+test("Android provides native playback and the system chooser",()=>{
   const system=readFileSync(new URL("../app/mobile/SystemPlayer.tsx",import.meta.url),"utf8");
   const page=readFileSync(new URL("../app/mobile/page.tsx",import.meta.url),"utf8");
   const rutube=readFileSync(new URL("../app/mobile/Rutube.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../app/mobile/mobile.module.css",import.meta.url),"utf8");
   assert.match(page,/import EmbeddedPlayer from "\.\/SystemPlayer\.tsx"/);
   assert.match(rutube,/import EmbeddedPlayer from "\.\/SystemPlayer\.tsx"/);
-  assert.match(system,/ExternalPlayer\.open\(\{url:source,title,preferred:"system"/);
+  assert.match(system,/ExternalPlayer\.open\(\{url:source,title,preferred,/);
   assert.match(system,/rutube\.ru\/api\/play\/options/);
   assert.match(page,/localStorage\.setItem\("pirate-cinema-mobile-player",\s*"system"\)/);
   assert.doesNotMatch(page,/Artplayer|type Player|choosePlayer|preferredPlayer/);
@@ -200,8 +200,8 @@ test("Android system player keeps the app back stack and external chooser",()=>{
   const page=readFileSync(new URL("../app/mobile/page.tsx",import.meta.url),"utf8");
   const player=readFileSync(new URL("../app/mobile/SystemPlayer.tsx",import.meta.url),"utf8");
   const activity=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/MainActivity.java",import.meta.url),"utf8");
-  assert.match(player,/preferred:"system"/);
-  assert.match(player,/Выбрать другой плеер/);
+  assert.match(player,/open\("system"\)/);
+  assert.match(player,/Выбрать внешний плеер/);
   assert.match(player,/const result=await ExternalPlayer\.open/);
   assert.match(player,/onProgress\?\.\(\(result\.positionMs\?\?position\*1000\)\/1000/);
   assert.doesNotMatch(player,/artplayer|hls\.js/i);

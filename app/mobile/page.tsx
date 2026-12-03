@@ -9,8 +9,9 @@ import Rutube from "./Rutube.tsx";
 import EmbeddedPlayer from "./SystemPlayer.tsx";
 import TorrentControls from "./TorrentControls.tsx";
 import EngineStorage from "./EngineStorage.tsx";
-import { Librqbit } from "./native";
+import { Librqbit, ExternalPlayer } from "./native";
 import { useTvFocus } from "./tvFocus";
+import { recoveredHistory } from "./recovery.mjs";
 type File = {
     id: number;
     path: string;
@@ -158,6 +159,26 @@ export default function MobilePrototype() {
     } }
     const [section, setSection] = useState<Section>("home"), [filter, setFilter] = useState("all"), [sort, setSort] = useState("added"), [genre, setGenre] = useState("all"), [season, setSeason] = useState<number | null>(null), [language, setLanguage] = useState<Language>("ru"), [welcome, setWelcome] = useState(false), [tvMode, setTvMode] = useState(false), [autoNext, setAutoNext] = useState(true), [editingMetadata, setEditingMetadata] = useState(false), [editTitle, setEditTitle] = useState(""), [query, setQuery] = useState(""), [fileQuery, setFileQuery] = useState(""), [items, setItems] = useState<Media[]>([]), [popular, setPopular] = useState<Metadata[]>([]), [metadata, setMetadata] = useState<Record<string, Metadata>>({}), [results, setResults] = useState<SearchItem[]>([]), [selected, setSelected] = useState<Media | null>(null), [file, setFile] = useState<File | null>(null), [history, setHistory] = useState<Record<string, HistoryEntry>>({}), [magnetOpen, setMagnetOpen] = useState(false), [magnet, setMagnet] = useState(""), [serverUrl, setServerUrl] = useState(DEFAULT_SERVER), [serverVersion, setServerVersion] = useState(""), [diagnostic, setDiagnostic] = useState(""), [checks, setChecks] = useState<SystemChecks | null>(null), [updateUrl, setUpdateUrl] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [toast, setToast] = useState("");
     const historyRef = useRef<Record<string, HistoryEntry>>({});
+    useEffect(()=>{
+        if(!Capacitor.isNativePlatform())return;
+        void ExternalPlayer.recoveredProgress().then(entry=>{
+            const next=recoveredHistory(historyRef.current,entry,Number(localStorage.getItem("pirate-cinema-history-cleared-at"))||0);
+            if(next!==historyRef.current)saveHistory(next);
+        }).catch(reason=>setError(String(reason)));
+    },[]);
+    const searchGeneration = useRef(0);
+    const submittedQuery = useRef("");
+    useEffect(() => {
+        if (section !== "search") { searchGeneration.current++; return; }
+        const clean=query.trim();
+        if(clean===submittedQuery.current)return;
+        searchGeneration.current++;
+        const timer=window.setTimeout(()=>{
+            if(clean.length>=2)void search(clean);
+            else {setResults([]);setBusy(false);}
+        },400);
+        return()=>window.clearTimeout(timer);
+    },[query,section]);
     const online = Boolean(serverVersion);
     const visible = useMemo(() => items.filter(item => { const records = Object.values(history).filter(entry => entry.hash === item.hash), details = metadata[item.hash]; return item.title.toLowerCase().includes(query.toLowerCase()) && (genre === "all" || details?.genres.includes(genre)) && (filter === "all" || (filter === "movie" && item.files.length <= 1) || (filter === "series" && item.files.length > 1) || (filter === "progress" && records.some(entry => entry.positionMs > 0 && !entry.completed)) || (filter === "viewed" && records.some(entry => entry.completed))); }).sort((a, b) => sort === "title" ? a.title.localeCompare(b.title, language) : sort === "year" ? (metadata[b.hash]?.year ?? 0) - (metadata[a.hash]?.year ?? 0) : (b.addedAt - a.addedAt)), [filter, genre, history, items, language, metadata, query, sort]);
     const historyItems = useMemo(() => Object.values(history).sort((a, b) => b.lastPlayedAt.localeCompare(a.lastPlayedAt)), [history]);
@@ -244,6 +265,18 @@ export default function MobilePrototype() {
         setEmbedded(null);
     } }; window.addEventListener("popstate", back); return () => window.removeEventListener("popstate", back); }, []);
     useTvFocus(tvMode, `${section}:${embedded ? "player" : "browse"}:${selected ? "detail" : "list"}:${magnetOpen ? "magnet" : "closed"}:${welcome ? "welcome" : "ready"}`);
+    useEffect(() => {
+        const back = (event: Event) => {
+            if (embedded) closeEmbedded();
+            else if (magnetOpen) setMagnetOpen(false);
+            else if (selected) setSelected(null);
+            else if (section !== "home") setSection("home");
+            else return;
+            event.preventDefault();
+        };
+        window.addEventListener("pirateCinemaBack", back);
+        return () => window.removeEventListener("pirateCinemaBack", back);
+    }, [embedded, magnetOpen, selected, section]);
     function chooseLanguage(value: Language) { setLanguage(value); window.localStorage.setItem("pirate-cinema-mobile-language", value); }
     async function finishWelcome() { window.localStorage.setItem("pirate-cinema-mobile-welcome", "done"); setWelcome(false); await connect(DEFAULT_SERVER); }
     function chooseTvMode(value: boolean) { setTvMode(value); window.localStorage.setItem("pirate-cinema-mobile-tv", value ? "on" : "off"); }
@@ -267,7 +300,7 @@ export default function MobilePrototype() {
         setBusy(false);
     } }
     async function checkUpdates() { setBusy(true); setUpdateUrl(""); try {
-        const response = await fetch("https://api.github.com/repos/cyberboy1999/pirate-cinema/releases?per_page=20", { signal: AbortSignal.timeout(7000) });
+        const response = await fetch("https://api.github.com/repos/cyberboy1999/pirate-cinema-android/releases?per_page=20", { signal: AbortSignal.timeout(7000) });
         if (!response.ok)
             throw new Error(`GitHub ${response.status}`);
         const releases = await response.json();
@@ -370,7 +403,6 @@ export default function MobilePrototype() {
     async function launch(mode: "resume" | "start" = "resume") { if (!selected || !file)
         return; const saved = history[`${selected.hash}:${file.id}`]; try {
         await selectEmbedded(selected, file, mode === "resume" ? saved?.positionMs ?? 0 : 0);
-        setSelected(null);
     }
     catch (reason) {
         notify(reason instanceof Error ? reason.message : t("Не удалось открыть внешний плеер", "Could not open external player"));
@@ -438,19 +470,21 @@ export default function MobilePrototype() {
         setBusy(false);
     } }
     async function search(value = query) { const clean = value.trim(); if (clean.length < 2)
-        return; setQuery(clean); setSection("search"); setResults([]); setError(""); setBusy(true); try {
+        return; const generation=++searchGeneration.current; submittedQuery.current=clean; setQuery(clean); setSection("search"); setResults([]); setError(""); setBusy(true); try {
         if (!Capacitor.isNativePlatform())
             throw new Error(t("Поиск RuTor доступен в Android-приложении", "RuTor search is available in the Android app"));
         const response = await TorrentSearch.search({ query: clean });
+        if(generation!==searchGeneration.current)return;
         setResults(response.results);
         if (!response.results.length)
             notify(t("Раздачи не найдены", "No torrents found"));
     }
     catch (reason) {
+        if(generation!==searchGeneration.current)return;
         setError(reason instanceof Error ? reason.message : t("Поиск недоступен", "Search unavailable"));
     }
     finally {
-        setBusy(false);
+        if(generation===searchGeneration.current)setBusy(false);
     } }
     async function saveServer() { if (await connect(DEFAULT_SERVER))
         notify("librqbit готов"); }
@@ -525,7 +559,7 @@ export default function MobilePrototype() {
         setError(reason instanceof Error ? reason.message : "Не удалось восстановить страховочную копию");
     } }
     function clearHistory() { if (!window.confirm("Удалить всю историю просмотра и кеш описаний?"))
-        return; saveHistory({}); setMetadata({}); window.localStorage.removeItem("pirate-cinema-mobile-metadata"); notify("Локальная история очищена"); }
+        return; localStorage.setItem("pirate-cinema-history-cleared-at",String(Date.now())); if(Capacitor.isNativePlatform())void ExternalPlayer.clearProgress().catch(reason=>setError(String(reason))); saveHistory({}); setMetadata({}); window.localStorage.removeItem("pirate-cinema-mobile-metadata"); notify("Локальная история очищена"); }
     function navigate(next: Section) { setSection(next); setQuery(""); setError(""); if (next === "search" && Capacitor.isNativePlatform())
         void TorrentSearch.warmup().catch(() => { }); }
     const status = <button className={styles.server} onClick={() => connect()}><span>{busy ? <CircleNotch className={styles.spin} size={22}/> : online ? <Check size={22} weight="bold"/> : <X size={22}/>}</span><div><strong>{online ? t("librqbit готов", "librqbit ready") : t("librqbit недоступен", "librqbit unavailable")}</strong><small>{online ? `${items.length} ${t("раздач", "torrents")} · ${serverVersion}` : serverUrl}</small></div></button>;

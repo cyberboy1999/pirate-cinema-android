@@ -7,5 +7,7 @@ export const Librqbit=registerPlugin<{
 }>("Librqbit");
 
 export const ExternalPlayer=registerPlugin<{
-  open(options:{url:string;title:string;preferred:"system";positionMs:number}):Promise<{ok:boolean;positionMs?:number;durationMs?:number;completed?:boolean}>;
+  recoveredProgress():Promise<{url?:string;title?:string;positionMs?:number;durationMs?:number;completed?:boolean;updatedAt?:number}>;
+  clearProgress():Promise<void>;
+  open(options:{url:string;title:string;preferred:"system"|"internal";positionMs:number}):Promise<{ok:boolean;positionMs?:number;durationMs?:number;completed?:boolean}>;
 }>("ExternalPlayer");

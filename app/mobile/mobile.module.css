@@ -46,3 +46,15 @@ button{color:inherit}button:disabled{cursor:not-allowed;opacity:.46}button:focus
 .search input:focus-visible,.fileSearch input:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:6px}
 .hero button:first-child,.primary,.search button[type="submit"],.results .resultActions button:last-child,.posterDock .posterApply{border-color:#eee;background:#eee;color:#080808;box-shadow:0 9px 24px #ffffff14}
 .hero button:first-child:active,.primary:active,.search button[type="submit"]:active,.results .resultActions button:last-child:active,.posterDock .posterApply:active{background:#d8d8d8}
+
+/* Preserve anchored controls while showing D-pad focus. */
+.tvMode .fab:focus-visible,.tvMode .close:focus-visible{position:absolute}
+.searchPage{display:flex;flex-direction:column;gap:8px}
+.searchPage .search{flex:none}
+.searchPage .results{height:auto;min-height:0;flex:1;overflow-y:auto}
+.tvMode .phone{display:flex;flex-direction:column}
+.tvMode .header{flex:none}
+.tvMode .home,.tvMode .page,.tvMode .settings{height:auto;min-height:0;flex:1;padding-bottom:84px;scroll-padding:12px 0 84px}
+.tvMode .popular img{object-fit:cover}
+.tvMode button:focus-visible,.tvMode a:focus-visible,.tvMode input:focus-visible,.tvMode select:focus-visible,.tvMode textarea:focus-visible{outline:3px solid var(--accent);outline-offset:0;box-shadow:none;transform:none;border-color:transparent}
+.tvMode .nav .current:focus-visible{box-shadow:none}

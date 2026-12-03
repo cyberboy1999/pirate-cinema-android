@@ -17,6 +17,19 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class TvFocusTest {
+    @Test public void nativeCheckpointIsImportedOnColdStart()throws Exception{
+        var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();
+        org.junit.Assume.assumeTrue(context.getPackageName().endsWith(".dev"));
+        String hash="9c16fbcfc14cc96340eba40e23954d4ca22eae57";
+        org.json.JSONObject checkpoint=new org.json.JSONObject()
+            .put("url","http://127.0.0.1:3030/torrents/"+hash+"/stream/0/librqbit-owned-fixture.mp4")
+            .put("title","librqbit-owned-fixture.mp4").put("positionMs",15000)
+            .put("durationMs",1205000).put("completed",false).put("updatedAt",System.currentTimeMillis());
+        assertTrue(context.getSharedPreferences("native-progress",0).edit().putString("latest",checkpoint.toString()).commit());
+        Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.runOnMainSync(()->web=find(activity.getWindow().getDecorView()));assertNotNull(web);
+        until("JSON.parse(localStorage.getItem('pirate-cinema-mobile-history')||'{}')['"+hash+":0']?.positionMs===15000");
+    }
     private WebView web;
     private static WebView find(View view){if(view instanceof WebView)return (WebView)view;if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++){WebView result=find(group.getChildAt(i));if(result!=null)return result;}}return null;}
     private String js(String expression)throws Exception{
@@ -31,7 +44,9 @@ public class TvFocusTest {
         var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();
         Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         instrumentation.runOnMainSync(()->web=find(activity.getWindow().getDecorView()));assertNotNull(web);
-        js("localStorage.setItem('pirate-cinema-mobile-welcome','done');localStorage.setItem('pirate-cinema-mobile-tv','on');location.reload()");
+        until("Boolean(document.querySelector('main'))");
+        js("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Начать')?.click();[...document.querySelectorAll('nav button')].find(b=>b.textContent.trim()==='Главная')?.click();true");
+        js("document.querySelector('nav button[aria-current=page]')?.focus();true");
         until("document.activeElement?.textContent?.trim()==='Главная'");
         key(KeyEvent.KEYCODE_DPAD_DOWN);key(KeyEvent.KEYCODE_DPAD_CENTER);
         until("document.querySelector('nav button[aria-current=page]')?.textContent?.trim()==='Поиск'");
@@ -42,7 +57,11 @@ public class TvFocusTest {
         until("document.activeElement?.dataset.tvEditing==='true'");
         assertEquals("false",js("document.activeElement.readOnly"));
         js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}))");
-        until("document.activeElement?.tagName==='BUTTON'");
+        until("document.activeElement?.tagName==='INPUT'&&!document.activeElement.readOnly");
+        instrumentation.runOnMainSync(()->((android.content.ClipboardManager)context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("test","Sintel")));
+        key(KeyEvent.KEYCODE_PASTE);
+        until("document.activeElement?.value==='Sintel'");
+        js("document.querySelector('header button').focus()");
         assertEquals("true",js("document.querySelector('main input[placeholder]').readOnly"));
         js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true,cancelable:true}))");
         until("document.activeElement?.getAttribute('aria-current')==='page'");

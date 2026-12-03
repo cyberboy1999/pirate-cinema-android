@@ -31,6 +31,8 @@ export function useTvFocus(enabled:boolean,scope:string){
       if((event.key==="Enter"||event.key==="NumpadEnter")&&textField(active)&&active.readOnly){event.preventDefault();unlock(active);return}
       const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key] as [number,number]|undefined;
       if(!direction||event.altKey||event.ctrlKey||event.metaKey)return;
+      // While Android's editor is active, arrows belong to its cursor/selection.
+      if(textField(active)&&active.dataset.tvEditing==="true")return;
       if(active?.matches("select"))return;
       lock(active);
       const elements=focusable();
@@ -42,15 +44,17 @@ export function useTvFocus(enabled:boolean,scope:string){
       const inNav=Boolean(active.closest("nav"));
       const candidates=elements.filter(element=>direction[0]&&inNav?!element.closest("nav"):inNav?Boolean(element.closest("nav")):!element.closest("nav"));
       const minimum=direction[0]?2:Math.max(2,Math.min(from.height,80)*.5);
-      const next=candidates.map(element=>{const box=element.getBoundingClientRect(),dx=box.left+box.width/2-x,dy=box.top+box.height/2-y,main=direction[0]?dx*direction[0]:dy*direction[1],cross=direction[0]?Math.abs(dy):Math.abs(dx);return {element,main,score:main+cross*(direction[0]?.75:.35)}}).filter(item=>item.main>minimum).sort((a,b)=>a.score-b.score)[0]?.element;
+      const next=candidates.map(element=>{const box=element.getBoundingClientRect(),dx=box.left+box.width/2-x,dy=box.top+box.height/2-y,main=direction[0]?dx*direction[0]:dy*direction[1],cross=direction[0]?Math.abs(dy):Math.abs(dx),aligned=direction[0]?box.top<from.bottom&&box.bottom>from.top:box.left<from.right&&box.right>from.left;return {element,main,aligned,score:main+cross*(direction[0]?.75:.35)}}).filter(item=>item.main>minimum).sort((a,b)=>Number(b.aligned)-Number(a.aligned)||a.score-b.score)[0]?.element;
       event.preventDefault();
       if(next){lock(next);next.focus();next.scrollIntoView({block:"nearest",inline:"nearest"})}
     };
     const refocus=(event:FocusEvent)=>lock(event.target as Element);
+    const blur=(event:FocusEvent)=>lock(event.target as Element);
     const pointer=(event:PointerEvent)=>lock(event.target as Element);
     window.addEventListener("keydown",move);
     document.addEventListener("focusin",refocus);
+    document.addEventListener("focusout",blur);
     document.addEventListener("pointerdown",pointer,true);
-    return()=>{cancelAnimationFrame(initial);window.removeEventListener("keydown",move);document.removeEventListener("focusin",refocus);document.removeEventListener("pointerdown",pointer,true);originalReadonly.forEach((readonly,element)=>{element.readOnly=readonly;delete element.dataset.tvEditing})};
+    return()=>{cancelAnimationFrame(initial);window.removeEventListener("keydown",move);document.removeEventListener("focusin",refocus);document.removeEventListener("focusout",blur);document.removeEventListener("pointerdown",pointer,true);originalReadonly.forEach((readonly,element)=>{element.readOnly=readonly;delete element.dataset.tvEditing})};
   },[enabled,scope]);
 }

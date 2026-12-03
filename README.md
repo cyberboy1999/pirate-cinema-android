@@ -1,5 +1,14 @@
 # Pirate Cinema Android
 
+> **0.6.3-rc.1 (предварительная версия):** добавлен встроенный Media3-плеер,
+> внешний системный плеер сохранён. Проверки и ограничения:
+> [Русский / English](docs/RELEASE_ANDROID_0.6.3-rc.1.md).
+>
+> **0.6.3-rc.1 (prerelease):** built-in Media3 playback is now available;
+> the external system chooser remains supported. See the bilingual release
+> notes above for tested behavior and known limitations. The older 0.6.2
+> documentation below describes the previous external-player-only release.
+
 [Русский](#русский) · [English](#english)
 
 ## Русский

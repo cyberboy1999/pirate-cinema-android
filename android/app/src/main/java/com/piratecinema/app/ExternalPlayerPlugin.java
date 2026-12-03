@@ -22,6 +22,14 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "ExternalPlayer")
 public class ExternalPlayerPlugin extends Plugin {
+    @PluginMethod public void clearProgress(PluginCall call){
+        getContext().getSharedPreferences("native-progress",0).edit().clear().apply();
+        call.resolve();
+    }
+    @PluginMethod public void recoveredProgress(PluginCall call){
+        String saved=getContext().getSharedPreferences("native-progress",0).getString("latest","{}");
+        try{call.resolve(new JSObject(saved));}catch(org.json.JSONException error){call.reject("Сохранённая позиция повреждена",error.toString());}
+    }
     @PluginMethod
     public void open(PluginCall call) {
         String url = call.getString("url", "");
@@ -130,6 +138,14 @@ public class ExternalPlayerPlugin extends Plugin {
     }
 
     private void launch(PluginCall call, Uri uri) {
+        if ("internal".equals(call.getString("preferred", "system"))) {
+            Intent nativeIntent=new Intent(getActivity(),NativePlayerActivity.class).setData(uri);
+            Double position=call.getDouble("positionMs",0.0);
+            nativeIntent.putExtra("position",Math.max(0L,position.longValue()));
+            nativeIntent.putExtra("title",call.getString("title","Pirate Cinema"));
+            startActivityForResult(call,nativeIntent,"nativeResult");
+            return;
+        }
         Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/*");
         intent.addCategory(Intent.CATEGORY_BROWSABLE);
         intent.putExtra("title", call.getString("title", "Pirate Cinema"));
@@ -143,6 +159,15 @@ public class ExternalPlayerPlugin extends Plugin {
     }
 
     @ActivityCallback
+    private void nativeResult(PluginCall call, ActivityResult result) {
+        if(call==null)return;
+        Intent data=result.getData();
+        JSObject value=new JSObject();
+        value.put("ok",result.getResultCode()==Activity.RESULT_OK);
+        if(data!=null){value.put("positionMs",data.getLongExtra("positionMs",0));value.put("durationMs",data.getLongExtra("durationMs",0));value.put("completed",data.getBooleanExtra("completed",false));}
+        call.resolve(value);
+    }
+    @ActivityCallback
     private void playerResult(PluginCall call, ActivityResult activityResult) {
         if (call == null) return;
         Intent data = activityResult.getData();
@@ -150,7 +175,14 @@ public class ExternalPlayerPlugin extends Plugin {
         result.put("ok", activityResult.getResultCode() == Activity.RESULT_OK);
         if (data != null && data.hasExtra("position")) result.put("positionMs", Math.max(0, data.getIntExtra("position", 0)));
         if (data != null && data.hasExtra("duration")) result.put("durationMs", Math.max(0, data.getIntExtra("duration", 0)));
-        result.put("completed", activityResult.getResultCode() == Activity.RESULT_OK && (data == null || !data.hasExtra("position")));
+        // RESULT_OK alone does not mean the user watched the file to the end.
+        boolean completed = false;
+        if (data != null && data.hasExtra("position") && data.hasExtra("duration")) {
+            long position = Math.max(0, data.getIntExtra("position", 0));
+            long duration = Math.max(0, data.getIntExtra("duration", 0));
+            completed = duration > 0 && position >= duration - Math.min(30_000L, duration / 20);
+        }
+        result.put("completed", completed);
         call.resolve(result);
     }
 }

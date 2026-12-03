@@ -31,7 +31,7 @@ export function newerVersion(candidate,current){
 
 export function androidRelease(releases,current){
   if(!Array.isArray(releases))return null;
-  return releases.filter(release=>!release.draft&&(!release.prerelease||current.includes("-"))).map(release=>({release,asset:release.assets?.find(asset=>/^Pirate-Cinema-Android-[\da-z.-]+-arm64-v8a\.apk$/i.test(asset.name??"")&&typeof asset.browser_download_url==="string"&&asset.browser_download_url.startsWith("https://github.com/cyberboy1999/pirate-cinema/releases/download/"))})).find(item=>item.asset&&newerVersion(item.release.tag_name,current))??null;
+  return releases.filter(release=>!release.draft&&(!release.prerelease||current.includes("-"))).map(release=>({release,asset:release.assets?.find(asset=>/^Pirate-Cinema-Android-[\da-z.-]+-(?:arm32-arm64|arm64-v8a)\.apk$/i.test(asset.name??"")&&typeof asset.browser_download_url==="string"&&/^https:\/\/github\.com\/cyberboy1999\/pirate-cinema(?:-android)?\/releases\/download\//.test(asset.browser_download_url))})).find(item=>item.asset&&newerVersion(item.release.tag_name,current))??null;
 }
 
 export function serverCandidates(current,subnet){

@@ -1,6 +1,6 @@
 {
   "name": "pirate-cinema-android",
-  "version": "0.6.1",
+  "version": "0.6.3-rc.1",
   "private": true,
   "license": "GPL-3.0-only",
   "engines": {"node": ">=22.13.0"},

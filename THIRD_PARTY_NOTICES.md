@@ -12,6 +12,7 @@ The Android application uses:
 - FFmpegKit maintained, `min-gpl` variant (LGPL/GPL components as configured)
 - SmartException for Java (BSD-3-Clause)
 - AndroidX libraries (Apache-2.0)
+- AndroidX Media3 1.9.4 (ExoPlayer, HLS and UI; Apache-2.0), https://github.com/androidx/media
 - Rust crates listed by exact package and license in
   `android/app/src/main/assets/licenses/rust/INDEX.json`
 - librqbit 9.0.1 and its transitive Rust dependencies

@@ -33,7 +33,8 @@ public class LibrqbitPlugin extends Plugin {
                 result.put("version", "librqbit 9.0.1");
                 call.resolve(result);
             } catch (Throwable error) {
-                getContext().stopService(new Intent(getContext(),TorrentService.class));
+                // Deliver stop after onCreate has fulfilled the foreground-service contract.
+                getContext().startService(new Intent(getContext(),TorrentService.class).setAction("stop"));
                 android.util.Log.e("Librqbit", "Engine initialization failed", error);
                 call.reject("Не удалось запустить librqbit", error.toString());
             }
