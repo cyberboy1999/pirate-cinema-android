@@ -1353,6 +1353,7 @@ impl PeerHandler {
             return Ok(());
         }
 
+        let reconnect_epoch = pe.value().reconnect_epoch();
         let backoff = pe.value_mut().stats.backoff.next();
 
         // Prevent deadlocks.
@@ -1380,8 +1381,7 @@ impl PeerHandler {
                         .with_peer_mut(handle, "dead_to_queued", |peer| {
                             match peer.get_state() {
                                 PeerState::Dead => {
-                                    peer.set_state(PeerState::Queued, &self.state.peers);
-                                    true
+                                    peer.requeue_dead_epoch(reconnect_epoch, &self.state.peers)
                                 }
                                 // Peer reconnected (e.g. via incoming connection) while we were
                                 // waiting. No need to queue - it's already connected or queued.

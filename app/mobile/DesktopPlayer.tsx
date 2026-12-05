@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {registerPlugin} from '@capacitor/core';
-import {loadArtPlayer,settingText,trackLabel} from './artRuntime.mjs';
+import {loadArtPlayer,settingText,trackLabel,hlsLoader} from './artRuntime.mjs';
 import './desktop-player.css';
 
 const PlayerScreen=registerPlugin<{landscape():Promise<void>;restore():Promise<void>}>('PlayerScreen');
@@ -32,7 +32,7 @@ export default function DesktopPlayer(props:Props){
         ],
         customType:{m3u8(video:HTMLVideoElement,url:string,player:any){
           if(!Hls.isSupported()){video.src=url;return;}
-          stream=new Hls({maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:32*1024*1024,backBufferLength:10});
+          stream=new Hls({loader:hlsLoader(Hls),maxBufferLength:20,maxMaxBufferLength:40,maxBufferSize:32*1024*1024,backBufferLength:10});
           stream.loadSource(url);stream.attachMedia(video);
           stream.on(Hls.Events.MANIFEST_PARSED,()=>{
             player.setting.update({name:'quality',html:tr('Качество','Quality'),selector:[{html:tr('Авто','Auto'),value:-1},...stream.levels.map((level:any,index:number)=>({html:`${level.height||'?'}p`,value:index}))],onSelect:(item:any)=>{stream.currentLevel=item.value;return item.html;}});

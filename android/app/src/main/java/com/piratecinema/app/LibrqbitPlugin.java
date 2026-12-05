@@ -12,6 +12,8 @@ import java.util.concurrent.ExecutorService;
 
 @CapacitorPlugin(name = "Librqbit")
 public class LibrqbitPlugin extends Plugin {
+    private static android.content.Context cacheContext;
+    private static boolean sessionActive;
     private static final String URL = "http://127.0.0.1:3030";
     private static final ExecutorService lifecycle=Executors.newSingleThreadExecutor();
 
@@ -24,10 +26,13 @@ public class LibrqbitPlugin extends Plugin {
 
     @PluginMethod
     public void initialize(PluginCall call) {
+        cacheContext=getContext().getApplicationContext();
         ContextCompat.startForegroundService(getContext(),new Intent(getContext(),TorrentService.class));
         lifecycle.execute(() -> {
             try {
+                if(!sessionActive)clearStreamCache(cacheContext);
                 nativeStart(getContext().getFilesDir().getAbsolutePath() + "/librqbit",getContext().getCacheDir().getAbsolutePath() + "/librqbit-stream");
+                sessionActive=true;
                 JSObject result = new JSObject();
                 result.put("url", URL);
                 result.put("version", "librqbit 9.0.1");
@@ -46,7 +51,7 @@ public class LibrqbitPlugin extends Plugin {
         getContext().stopService(new Intent(getContext(),TorrentService.class));
         lifecycle.execute(() -> {
             try {
-                nativeStop();
+                nativeStop();sessionActive=false;if(cacheContext!=null)clearStreamCache(cacheContext);
                 call.resolve();
             } catch (Throwable error) {
                 call.reject("Не удалось остановить librqbit", error.toString());
@@ -54,7 +59,21 @@ public class LibrqbitPlugin extends Plugin {
         });
     }
 
-    static void stopOwnedEngine(){lifecycle.execute(()->{try{nativeStop();}catch(Throwable error){android.util.Log.e("Librqbit","Shutdown failed",error);}});}
+    static void stopOwnedEngine(){lifecycle.execute(()->{try{nativeStop();sessionActive=false;if(cacheContext!=null)clearStreamCache(cacheContext);}catch(Throwable error){android.util.Log.e("Librqbit","Shutdown failed",error);}});}
+
+    static void clearStreamCache(android.content.Context context)throws java.io.IOException{
+        java.io.File root=new java.io.File(context.getCacheDir(),"librqbit-stream");
+        String expected=context.getCacheDir().getCanonicalPath()+java.io.File.separator+"librqbit-stream";
+        if(!root.getCanonicalPath().equals(expected))throw new java.io.IOException("Unexpected stream cache path");
+        removeCached(root,expected);
+        TorrentService.allocatedBytes=0;TorrentService.storageWarning="";
+    }
+    private static void removeCached(java.io.File file,String root)throws java.io.IOException{
+        String canonical=file.getCanonicalPath();
+        if(!canonical.equals(root)&&!canonical.startsWith(root+java.io.File.separator))throw new java.io.IOException("Cache path escapes its root");
+        java.io.File[] children=file.listFiles();if(children!=null)for(var child:children)removeCached(child,root);
+        if(file.exists()&&!file.delete())throw new java.io.IOException("Cannot remove stream cache entry");
+    }
 
     @PluginMethod public void storage(PluginCall call){
         Integer quota=call.getInt("quotaGiB");

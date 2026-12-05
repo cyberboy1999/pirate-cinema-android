@@ -7,7 +7,8 @@ function textField(element:Element|null):element is HTMLInputElement|HTMLTextAre
 
 function focusable(){
   const nodes=[...document.querySelectorAll<HTMLElement>("main *")],surfaces=nodes.flatMap((element,index)=>{const style=getComputedStyle(element),z=Number(style.zIndex),backdrop=element.matches("button[aria-label^='Закрыть'],button[aria-label^='Close']"),layer=(style.position==="absolute"||style.position==="fixed")&&z>=10;if(!backdrop&&!layer)return [];const container=backdrop?element.parentElement:element,root=backdrop?container?.querySelector<HTMLElement>("section")??container:container;return root?.querySelector(selector)?[{root,z:backdrop?Number(getComputedStyle(container!).zIndex):z,index}]:[]}).sort((left,right)=>right.z-left.z||right.index-left.index);
-  const root=surfaces[0]?.root??document;
+  const dialog=[...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')].filter(e=>e.getBoundingClientRect().width>0).at(-1);
+  const root=dialog??surfaces[0]?.root??document;
   return [...root.querySelectorAll<HTMLElement>(selector)].filter(element=>{
     const box=element.getBoundingClientRect(),style=getComputedStyle(element);
     return box.width>0&&box.height>0&&style.visibility!=="hidden"&&style.display!=="none";

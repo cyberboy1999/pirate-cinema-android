@@ -1,3 +1,29 @@
+## Authoritative release checkpoint — 2026-12-05
+- [x] rc.3 signed build/lint/certificate/ABI/16KiB verification; SHA256 in release notes.
+- [x] Final TV instrumentation14/14 PASS136.63s; TypeScript53Node3Rust PASS.
+- [x] Direct SpeechRecognizer start/cancel and TV episode selected/focus highlights.
+- [x] Cache cleanup on shutdown/next startup; library/history retained.
+- [ ] Stable gate: diagnose failed long ArtPlayer runs (893.89s pause;470.214s null JS sample).
+- [ ] Actual spoken phrase, physical phone, network handoff and real disk-full coverage.
+- Current release is explicitly prerelease. Historical running/stale-build/chooser entries below are superseded by this checkpoint.
+
+- [x] Episode modal focus trap and actual62-file selection verified on main signed app.
+- [x] Stream cache cleanup on shutdown/next startup; main cache reduced~1GiB to56KiB, torrent list retained.
+- [x] Voice input: system recognizer chooser opens by D-pad; cancel returns, query preserved (Tanix1/1).
+- [ ] Verify actual spoken phrase with microphone; chooser/cancellation test does not prove speech recognition.
+- [ ] P0: repeated20-minute ArtPlayer soak FAILED Unexpected pause at893.89s; investigate before stable.
+- [ ] Rebuild rc.3 after SystemBars fix;18:48 artifact is stale.
+## Current verification — 2026-12-05, after rc.2 publication
+- [x] rc.2 published as prerelease; stable remains 0.6.2. The historical publication restrictions below are superseded by the user's release authorization.
+- [x] Catalog retry/deadline/cancellation: TypeScript + Node regressions; actual TV cards 1/1 PASS (5.106s).
+- [x] HLS relative URLs through Capacitor proxy: reproduced wrong localhost base, added loader URL correction; owned HLS fixture decode + quality/audio/subtitle gear 1/1 PASS (25.753s).
+- [x] Current TypeScript + 53 Node tests PASS.
+- [x] Native peer demand retry and stale reconnect epoch unit regression; Android three-ABI build completed.
+- [x] Controlled large-file rebuffer:450MiB read41.15s; uncached range blocked offline6s, completed16.66s total after seed restart with exact bytes; cache393240KiB.
+- [ ] Broaden idle/backseek and real playback network recovery; local seed test is not physical handoff coverage.
+- [ ] Phone hardware, actual Wi-Fi/mobile handoff, low-space and remaining lifecycle coverage.
+- [ ] New signed candidate after current fixes pass the release checks. Current fixes are not in published rc.2.
+
 ## Latest authorized work — 2026-12-05
 - [x] Desktop ArtPlayer/hls.js assets and native fallback; actual torrent decode/seek/fullscreen regression.
 - [x] Native audio/subtitle/episode/aspect gear; real MKV and recreation regression.

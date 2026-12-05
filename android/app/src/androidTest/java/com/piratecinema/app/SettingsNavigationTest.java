@@ -24,6 +24,9 @@ public class SettingsNavigationTest {
         var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();assertTrue(context.getPackageName().endsWith(".dev"));
         Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         instrumentation.runOnMainSync(()->web=find(activity.getWindow().getDecorView()));assertNotNull(web);until("Boolean(document.querySelector('nav'))");
+        js("[...document.querySelectorAll('button')].find(b=>['Начать','Get started'].includes(b.textContent.trim()))?.click();true");
+        until("![...document.querySelectorAll('button')].some(b=>['Начать','Get started'].includes(b.textContent.trim()))");
+        instrumentation.runOnMainSync(()->assertFalse("Dark application requires light status icons",new androidx.core.view.WindowInsetsControllerCompat(activity.getWindow(),activity.getWindow().getDecorView()).isAppearanceLightStatusBars()));
         for(String section:new String[]{"Настройки","Главная","Поиск","Медиатека","RuTube","Настройки"}){
             navigate(section);
             assertEquals("Fields must not start editing in "+section,"true",js("!document.activeElement?.matches('input:not([readonly]),textarea:not([readonly])')"));
@@ -48,5 +51,23 @@ public class SettingsNavigationTest {
         js("window.qaHistory=localStorage.getItem('pirate-cinema-mobile-history');window.qaSet=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='pirate-cinema-mobile-history')throw new DOMException('QA quota','QuotaExceededError');return window.qaSet.call(this,k,v)};[...document.querySelectorAll('[class*=historyActions] button')].find(b=>['Просмотрено','Не просмотрено'].includes(b.textContent.trim())).click();true");
         try{until("Boolean([...document.querySelectorAll('[role=alert]')].find(e=>e.textContent.includes('Не удалось сохранить историю')))");assertEquals("true",js("localStorage.getItem('pirate-cinema-mobile-history')===window.qaHistory"));}
         finally{js("Storage.prototype.setItem=window.qaSet;delete window.qaSet;delete window.qaHistory;true");}
+    }
+    @Test public void episodeDialogKeepsFocusAwayFromFloatingActions()throws Exception{
+        var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();assertTrue(context.getPackageName().endsWith(".dev"));
+        Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));instrumentation.runOnMainSync(()->web=find(activity.getWindow().getDecorView()));until("Boolean(document.querySelector('nav'))");
+        js("[...document.querySelectorAll('button')].find(b=>['Начать','Get started'].includes(b.textContent.trim()))?.click();true");
+        navigate("Медиатека");until("[...document.querySelectorAll('button strong')].some(b=>/Sintel/i.test(b.textContent))");
+        js("[...document.querySelectorAll('button')].find(b=>b.querySelector('strong')&&/Sintel/i.test(b.textContent)).click();true");
+        until("Boolean(document.activeElement.closest('[role=dialog]'))");
+        for(int key:new int[]{20,22,20,21,19,22}){
+            instrumentation.sendKeyDownUpSync(key);
+            assertEquals("D-pad escaped episode modal","true",js("Boolean(document.activeElement.closest('[role=dialog]'))"));
+        }
+        js("document.querySelector('[role=dialog] [data-episode-picker]').focus();true");
+        instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DPAD_CENTER);
+        Thread.sleep(300);
+        assertEquals("Selected episode must be marked and focused","true",js("(()=>{const row=document.querySelector('[role=option][aria-selected=true]');return !!row&&row===document.activeElement&&row.textContent.includes('✓')&&getComputedStyle(row).backgroundColor!=='rgba(0, 0, 0, 0)'})()"));
+        try(var command=instrumentation.getUiAutomation().executeShellCommand("input keyevent 4")){Thread.sleep(300);}
+        assertEquals("true",js("Boolean(document.querySelector('[role=dialog] [data-episode-picker]'))"));
     }
 }

@@ -24,12 +24,16 @@ pub(crate) type InflightRequest = ChunkInfo;
 pub(crate) type PeerRx = UnboundedReceiver<WriterRequest>;
 pub(crate) type PeerTx = UnboundedSender<WriterRequest>;
 
+static NEXT_RECONNECT_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
 #[derive(Debug)]
 pub(crate) struct Peer {
     pub addr: SocketAddr,
     state: PeerState,
     pub stats: stats::atomic::PeerStats,
     pub outgoing_address: Option<SocketAddr>,
+    last_stream_retry: Option<std::time::Instant>,
+    reconnect_epoch: u64,
 }
 
 impl Peer {
@@ -49,6 +53,8 @@ impl Peer {
             state,
             stats: Default::default(),
             outgoing_address: None,
+            last_stream_retry: None,
+            reconnect_epoch: 0,
         }
     }
 
@@ -56,6 +62,8 @@ impl Peer {
         Self {
             addr,
             outgoing_address: Some(addr),
+            last_stream_retry: None,
+            reconnect_epoch: 0,
             stats: Default::default(),
             state: Default::default(),
         }
@@ -65,6 +73,21 @@ impl Peer {
         &mut self,
         counters: &PeerStates,
     ) -> Option<SocketAddr> {
+        // A new stream/seek is explicit demand: do not wait up to an hour for
+        // the general dead-peer backoff after a temporary network outage.
+        if matches!(self.get_state(), PeerState::Dead) {
+            let addr = self.outgoing_address?;
+            if self
+                .last_stream_retry
+                .is_some_and(|last| last.elapsed() < std::time::Duration::from_secs(10))
+            {
+                return None;
+            }
+            self.last_stream_retry = Some(std::time::Instant::now());
+            self.stats.reset_backoff();
+            self.set_state(PeerState::Queued, counters);
+            return Some(addr);
+        }
         if let PeerState::NotNeeded = self.get_state() {
             match self.outgoing_address {
                 None => None,
@@ -151,7 +174,21 @@ impl Peer {
         }
     }
 
+    pub(crate) fn reconnect_epoch(&self) -> u64 {
+        self.reconnect_epoch
+    }
+    pub(crate) fn requeue_dead_epoch(&mut self, expected: u64, counters: &PeerStates) -> bool {
+        if self.reconnect_epoch != expected || !matches!(self.get_state(), PeerState::Dead) {
+            return false;
+        }
+        self.set_state(PeerState::Queued, counters);
+        true
+    }
+
     pub fn set_state(&mut self, new: PeerState, counters: &PeerStates) -> PeerState {
+        if matches!(&new, PeerState::Dead) {
+            self.reconnect_epoch = NEXT_RECONNECT_EPOCH.fetch_add(1, Ordering::Relaxed);
+        }
         for counter in [&counters.session_stats, &counters.stats] {
             counter.incdec(&self.state, &new);
         }
@@ -364,4 +401,37 @@ pub(crate) enum RemoveInflightRequestResult {
     Expected,
     LateCanceled,
     Unexpected,
+}
+
+#[cfg(test)]
+mod stream_retry_tests {
+    use super::*;
+    #[test]
+    fn new_stream_requeues_dead_peer_without_duplicate_or_hot_loop() {
+        let peers = PeerStates {
+            session_stats: Arc::new(Default::default()),
+            live_outgoing_peers: Default::default(),
+            stats: Default::default(),
+            states: Default::default(),
+        };
+        let addr = "127.0.0.1:16081".parse().unwrap();
+        peers.add_if_not_seen(addr).unwrap();
+        peers
+            .with_peer_mut(addr, "stream_retry_test", |peer| {
+                peer.set_state(PeerState::Dead, &peers);
+                let old_timer = peer.reconnect_epoch();
+                assert_eq!(peer.reconnect_not_needed_peer(&peers), Some(addr));
+                assert_eq!(peer.reconnect_not_needed_peer(&peers), None);
+                peer.set_state(PeerState::Dead, &peers);
+                assert!(
+                    !peer.requeue_dead_epoch(old_timer, &peers),
+                    "Old timer must not act on a newer failure"
+                );
+                assert_eq!(peer.reconnect_not_needed_peer(&peers), None);
+                peer.last_stream_retry =
+                    Some(std::time::Instant::now() - std::time::Duration::from_secs(11));
+                assert_eq!(peer.reconnect_not_needed_peer(&peers), Some(addr));
+            })
+            .unwrap();
+    }
 }

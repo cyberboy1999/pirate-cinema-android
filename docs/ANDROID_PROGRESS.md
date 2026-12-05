@@ -42,3 +42,78 @@ Reboot verification: user authorized reboot; boot_completed=1. HDMI reverted to1
 
 ## Release gate 2026-12-05
 User explicitly authorized GitHub release publication in latest request; previous no-publication constraint is superseded. Target prerelease0.6.3-rc.2/versionCode67; stable0.6.2 must remain latest stable. Full physical batch13/14 passed; cancellation fixture collided with running engine3030. Test now stops only isolated .dev owned engine before binding. Final ArtPlayer+cancel regressions running; do not publish before their results. Local API on physical device: allowedOrigin200, foreignOrigin403. JS dependency audit zero advisories. Remaining unverified scenarios explicitly in bilingual release notes; not a stable certification.
+
+## Stable-blocker continuation
+Catalog: native Android HTTP200 body stalls after~20KiB; direct Chromium fetch timed out; Capacitor proxy fetch returned50items. Actual React catalog rendered20/50 on Tanix, testPASS5.12s. Added one bounded transport/server retry and cancellation/deadline coveringfetch+JSON, independently reviewed; TypeScript+52Node testsPASS. Current CatalogNetworkTest asserts actual rendered cards, not onlyHTTPstatus.
+Large-file fixture: release-local/owned-large-fixture.mp4=559231237bytes (533MiB), generated owned H264/AAC video. Host-only Rust example owned_qa_seed binds127.0.0.1:16081, DHT/trackers/LSDdisabled; Android adb reverse16081->16081. Fixturehash f4daa394e7d2d51f9aaee95d3905f8b16c78da96; .dev torrentid2. Host forward13031->device3030. Streamed450MiB, original/backwardfirst64KiB SHA256PASS. Allocatedcache393236KiB (~384MiB), logicalfile533MiB. Afteridle, Range20MiB timedout20s; knownseedpeerDead. NewstreamonlyreconnectsNotNeeded, notDead; deadbackoff factor6 grows10s,60s,360s,etc. Added demand-triggered outgoingDead retry with10sec cooldown+unitregression; NOT physicallyverified yet.
+Active host seeder session85000 logs release-local/qa-seed-debug.log; oldseeder28993stopped. Native3ABI rebuild session21404 logsstream-recovery-build.log; vendorunit session31145 logsdead-peer-unit.log. Firstvendorunitattempt lacked tracing-subscriber-utils feature; rerunwithsamefeaturesasAndroid. Do not markfixPASSuntilunit+devicebackwardseek/networkrecovery.
+Original signedmain is stopped while .dev engineowns3030. No newpublication yet.
+
+## Follow-up verification 2026-12-05 (current, supersedes earlier running markers)
+- No active 20-minute soak; rc.2 remains prerelease, not stable.
+- Fixed HLS upstream base lost through Capacitor XHR proxy: before fix actual HLS failed audioTrackLoadError and requested https://localhost/low.m3u8. After fix owned fixture video + 480p + second audio + subtitles passed instrumentation 1/1, 25.753s (`release-local/hls-owned-device-fixed2.txt`). This is not RuTube live-service evidence.
+- Catalog current helper TV regression passed 1/1,5.106s (`release-local/catalog-current-device.txt`). TypeScript and53 Node tests passed.
+- HLS test preparation now waits for engine, starts owned torrent, connects owned seed and pre-fills first range. Fixed test-only readAllBytes incompatibility with Android11 using a bounded-buffer read loop. No production use of that API found.
+- Earlier 45-second outage output said PASS but also explicitly said offline range was cached; do not count as rebuffer/recovery PASS. Separate post-restart range timed out. Controlled re-run remains open.
+- Current debug APK installed in .dev only; published rc.2 is unchanged.
+
+### Controlled large-stream recovery (verified after the fixes)
+On the current .dev APK, owned533MiB torrent: sequential450MiB read PASS41.15s.
+Stopped the only owned host seeder; a20MiB-offset64KiB range stayed blocked for6s,
+proving a cache miss. Restarted the seed while the same HTTP read was waiting;
+read completed after16.66s total and matched the original bytes exactly.
+Device allocated sparse cache393240KiB (~384MiB plus filesystem bookkeeping).
+This proves one peer-loss/rebuffer case through ADB reverse, not physical Wi-Fi
+handoff, arbitrary swarm recovery, or full application playback over an outage.
+Earlier standalone timeout remains recorded; broaden idle/backseek checks.
+
+## Latest resume checkpoint
+Repeated ArtPlayer20-minute test FAILED: Unexpected pause, total test893.89s.
+Do not count this as a passed soak or publish stable. Investigate end-of-media
+loop/visibility/lifecycle using evidence; no root cause confirmed yet.
+ADB daemon had stopped; reconnect192.168.3.142:5555 succeeded. Saved current
+logcat/activity snapshots in release-local/soak-failure-*.txt; retention may not
+cover the actual failure. rc.3 signed artifact18:48 predates SystemBars fix;
+final rebuild command did not execute (no final build log). Do not deliver it
+as the final fixed APK. Emulator native6/6 PASS118.336s; corrected onboarding/tab
+and SystemBars assertion1/1 PASS6.43s. These are emulator results, not phone.
+
+End-of-media probe on Tanix PASS1/1,35.826s: seek to duration-3 with video.loop enabled did not leave video paused. This does not explain the earlier893.89s failure. Screen-off timeout2147483647. Added pause/play/ended/visibility event diagnostics to the long test. Repeated diagnostic soak pending; no stable certification.
+
+Diagnostic soak finished FAILED470.214s: JS evaluation returned null instead of expected video sample array (JSONException). This is not a successful20minute playback test and does not establish cause. At user status check ADB connected, neither Pirate Cinema process running; foreground top.rootu.dddplayer/.ui.PlayerActivity, screenshot black, crash buffer empty. Do not equate external-player screenshot with Pirate Cinema rendering.
+
+## Voice input added
+Search microphone uses VoiceInputPlugin/ACTION_RECOGNIZE_SPEECH (ru-RU/en-US),
+without RECORD_AUDIO permission or dependencies. Text fills existing search;
+cancellation preserves it; missing service/security failure reports an error.
+Current .dev APK installed on Tanix. TypeScript,53 Node tests and debug lint/build
+passed. Physical TV test1/1 PASS7.723s: D-pad OK opens Android recognizer chooser,
+Back returns and re-enables button with unchanged query. First test failed only
+because Instrumentation cannot inject Back into another app; corrected to shell
+UiAutomation input. Actual spoken phrase recognition/microphone not verified.
+Published APK unchanged. Existing long-playback blocker remains unresolved.
+
+Voice correction per user: replaced Activity chooser with direct SpeechRecognizer.
+Tanix default service ru.local.tvvoice/.OfflineRecognitionService. Added microphone
+runtime permission and RecognitionService package visibility. Direct in-app
+start/cancel test PASS1/1,7.277s; query preserved, Activity retains focus.
+TypeScript,53 Node tests, assembleDebug/lint PASS. Spoken phrase not verified.
+QA microphone permission granted for this test; release requests it on first use.
+
+## Episode focus + stream cache cleanup
+User reported unresponsive series dialog. Reproduced on main signed app: D-pad
+went to floating Share/Choose player buttons; heuristic picked their higher-z
+surface. Episode sheet now explicit aria-modal dialog, prioritized in tvFocus.
+Physical isolated modal/cleanup tests PASS2/2,7.282s. Signed rc.3 rebuilt and
+installed main. Actual Star Wars62-file selection changed from Ahsoka S01E01
+to Andor S01E01 with native selector and D-pad. No playback success inferred.
+Before update Star Wars payload allocated1067624KiB and storage quota blocked
+playback. After cold start with cleanup total payload directory56KiB; library
+and62-file torrent metadata retained. Cleanup after joined native stop and on
+next initialization handles abrupt termination; history/metadata retained.
+Read-only reviewer found no important defects. TS,53Node,debug lint/build and
+signed release build passed. Existing long-playback blocker remains open.
+
+Episode highlight regression: reproduced native popup with indistinguishable rows. Added TV-only EpisodeSelect listbox, selected checkmark and accent focus fill. Physical focus/selected styling/Back test PASS1/1,6.712s. TypeScript+53Node PASS; signed main APK rebuild/install follows.
+
+Final rc.3 batch physical Tanix14/14 PASS136.63s. TS53Node3Rust locked/offline PASS; source reviewed. Signed APK780e3e7a68e03d68d0a88d4074c732ae68478d349f5a36a00d77bfb916b3ad7c. Publish as prerelease only; known long-run failures retained in notes. Removing only .dev and .dev.test per explicit user request, retaining signed main package.

@@ -29,3 +29,6 @@ Still pending before stable: complete network recovery/handoff, payloads exceedi
 
 ## Signed APK smoke check / Проверка подписанного APK
 Installed with existing signature and existing data, versionCode67/versionName0.6.3-rc.2. Main UI renders and embedded engine returns200. On this TV the Cinemeta catalog showed an unavailable state while the host endpoint returned200; the device-specific cause is unresolved. Каталог на этой приставке пока показывает ошибку; это дополнительный незакрытый фактор перед stable. No claim that catalog network access passed on this device.
+
+## Additional confirmed test finding / Дополнительная проверка
+On the controlled533MiB test torrent, reading450MiB and immediately restoring the firstRange passed with cache bounded near384MiB. A later backwardRange after idle timed out with the seed peer disconnected. Stream recovery is under investigation; the in-progress retry fix is NOT included in rc.2. На большом тестовом файле воспроизведён таймаут возврата к вытеснённому участку после простоя/отключения пира. Это подтверждённый блокер перед stable, а не только непроверенный сценарий.

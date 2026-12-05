@@ -42,6 +42,13 @@ public class DesktopPlayerUiTest {
         until("document.querySelector('video').currentTime>31&&document.querySelector('video').currentTime<60&&!document.querySelector('video').seeking",60000);
         js("document.querySelector('.desktop-player-surface').__art.setting.show=true;true");
         for(String label:new String[]{"Серия / файл","Качество","Звуковая дорожка","Субтитры"})assertEquals(label,"true",js("document.querySelector('.art-settings').textContent.includes('"+label+"')"));
+        js("window.qaPlaybackEvents=[];for(const name of ['pause','play','ended','waiting','error','seeking','seeked'])document.querySelector('video').addEventListener(name,()=>window.qaPlaybackEvents.push({name,time:document.querySelector('video').currentTime,hidden:document.hidden,loop:document.querySelector('video').loop,ended:document.querySelector('video').ended}));document.addEventListener('visibilitychange',()=>window.qaPlaybackEvents.push({name:'visibility',hidden:document.hidden}));true");
+        if("true".equals(InstrumentationRegistry.getArguments().getString("endProbe"))){
+            js("document.querySelector('video').loop=true;document.querySelector('video').currentTime=document.querySelector('video').duration-3;document.querySelector('video').play();true");
+            Thread.sleep(8000);
+            System.out.println("END PROBE "+js("JSON.stringify({events:window.qaPlaybackEvents,paused:document.querySelector('video').paused,time:document.querySelector('video').currentTime,duration:document.querySelector('video').duration})"));
+            assertEquals("Loop should resume at start","false",js("document.querySelector('video').paused"));
+        }
         int soakSeconds=Integer.parseInt(InstrumentationRegistry.getArguments().getString("artSoakSeconds","0"));
         if(soakSeconds>0){
             js("document.querySelector('video').loop=true;document.querySelector('video').muted=true;true");
@@ -50,7 +57,7 @@ public class DesktopPlayerUiTest {
             while(SystemClock.elapsedRealtime()<end){
                 var sample=new org.json.JSONArray(js("(()=>{const v=document.querySelector('video');return [v.currentTime,v.duration,v.getVideoPlaybackQuality().totalVideoFrames,v.videoWidth,Boolean(v.error),v.paused]})()"));
                 double time=sample.getDouble(0),duration=sample.getDouble(1);long frames=sample.getLong(2),now=SystemClock.elapsedRealtime();
-                assertFalse("Web video error",sample.getBoolean(4));assertFalse("Unexpected pause",sample.getBoolean(5));assertTrue("No video dimensions",sample.getInt(3)>0);
+                assertFalse("Web video error",sample.getBoolean(4));assertFalse("Unexpected pause; events="+js("JSON.stringify(window.qaPlaybackEvents)"),sample.getBoolean(5));assertTrue("No video dimensions",sample.getInt(3)>0);
                 if(frames!=previousFrames)lastFramesAt=now;assertTrue("No decoded frames for 60s",now-lastFramesAt<60000);previousFrames=frames;
                 if(previousPosition>=0)progress+=time>=previousPosition?time-previousPosition:Math.max(0,duration-previousPosition)+time;previousPosition=time;
                 peakPss=Math.max(peakPss,android.os.Debug.getPss());assertTrue("App process PSS exceeds 512MiB",peakPss<512*1024);

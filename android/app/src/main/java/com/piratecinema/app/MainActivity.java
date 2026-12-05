@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PlatformToolsPlugin.class);
         registerPlugin(TorrentSearchPlugin.class);
         registerPlugin(PlayerScreenPlugin.class);
+        registerPlugin(VoiceInputPlugin.class);
         super.onCreate(savedInstanceState);
         // Playback screens are opened by the user; torrent preparation may outlive the click gesture.
         bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);

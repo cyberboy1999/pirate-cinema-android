@@ -2,7 +2,7 @@
 
 ## Active production-readiness work (2026-12-04)
 
-Physical TV access was authorized on2026-12-05. Tanix W2 ARMv7 QA uses an isolated .dev package; local emulator QA uses an isolated Android Studio emulator (`emulator-5580`, API 37, x86_64, 16KiB pages). No push or release publication is authorized for this work.
+Physical TV access was authorized on2026-12-05. Tanix W2 ARMv7 QA uses an isolated .dev package; local emulator QA uses an isolated Android Studio emulator (`emulator-5580`, API 37, x86_64, 16KiB pages). The user subsequently authorized publication: 0.6.3-rc.2 is a prerelease, while stable remains 0.6.2. Current follow-up fixes are not yet published.
 
 The Media3 Activity owns and dismisses its error dialog with its lifecycle, preserves fullscreen state through recreation, clears keep-screen-on while paused/stopped, and offers external-player fallback. ExternalPlayer preparation is single-worker and cancellable; SystemPlayer invalidates stale async completions when its screen changes. Check ANDROID_PROGRESS.md, ANDROID_TASKS.md, ANDROID_QA.md and DESKTOP_PARITY.md for current scope and actual evidence.
 
@@ -78,3 +78,31 @@ directory.
 
 
 Current player/catalog/settings evidence: [2026-12-05 QA](ANDROID_PLAYER_CATALOG_QA_2026-12-05.md).
+
+### Follow-up, 2026-12-05
+HLS uses the pinned default loader with a narrow correction for Capacitor's local
+GET-proxy response URL. Relative playlists and segments resolve against the
+upstream URL; ordinary response URLs (including redirects) remain intact.
+Reproduced on Tanix before the fix; owned HLS decoding and gear selection passed
+for two quality variants, two audio tracks and WebVTT subtitles after the fix.
+The catalog has bounded two-attempt retries and a screen-lifetime cancellation
+signal. Actual catalog cards passed on the TV; this does not guarantee every
+external-network request. See ANDROID_TASKS.md for release blockers.
+
+Voice search uses Android SpeechRecognizer with runtime RECORD_AUDIO permission and no new dependency. Recognized text populates the search field without submitting; cancellation preserves the query. The system provider may use online recognition.
+
+Voice input update: direct SpeechRecognizer replaces the previous recognition
+Activity chooser. Uses Android's configured default RecognitionService, requests
+RECORD_AUDIO only on button activation, keeps the UI in app, supports cancel,
+30s deadline and cleanup on stop/destroy. No bundled speech model or library.
+System service may use network; app does not force an offline-only provider.
+
+Episode selection is an explicit modal focus scope, overriding floating stream
+actions. Stream payload cache is removed on first engine initialization and
+after engine shutdown, with canonical-path confinement. History/metadata and
+torrent definitions are retained; force-stop cleanup occurs on next launch.
+
+Android TV episode picker uses an app-rendered listbox because the native WebView
+select popup on Tanix did not visibly highlight its focused row. Selected entry
+has a checkmark; focus has accent background and contrasting text. Phone keeps
+the native select. Back closes only the list and restores trigger focus.
