@@ -1,3 +1,5 @@
+- [x] Published v0.6.3-rc.3 prerelease with RU/EN notes, APK and matching SHA256SUMS.
+- [x] Removed .dev and .dev.test from TV; only signed main68/0.6.3-rc.3 remains, startup/engine smoke passed.
 ## Authoritative release checkpoint — 2026-12-05
 - [x] rc.3 signed build/lint/certificate/ABI/16KiB verification; SHA256 in release notes.
 - [x] Final TV instrumentation14/14 PASS136.63s; TypeScript53Node3Rust PASS.

@@ -117,3 +117,15 @@ signed release build passed. Existing long-playback blocker remains open.
 Episode highlight regression: reproduced native popup with indistinguishable rows. Added TV-only EpisodeSelect listbox, selected checkmark and accent focus fill. Physical focus/selected styling/Back test PASS1/1,6.712s. TypeScript+53Node PASS; signed main APK rebuild/install follows.
 
 Final rc.3 batch physical Tanix14/14 PASS136.63s. TS53Node3Rust locked/offline PASS; source reviewed. Signed APK780e3e7a68e03d68d0a88d4074c732ae68478d349f5a36a00d77bfb916b3ad7c. Publish as prerelease only; known long-run failures retained in notes. Removing only .dev and .dev.test per explicit user request, retaining signed main package.
+
+## Publication completed — 2026-12-05
+Published https://github.com/cyberboy1999/pirate-cinema-android/releases/tag/v0.6.3-rc.3
+as prerelease, tag targetcd3ed4db7102a759af4dc989a964359289fb2a29. Remote asset
+SHA256 matches780e3e7a68e03d68d0a88d4074c732ae68478d349f5a36a00d77bfb916b3ad7c.
+Removed exactly com.piratecinema.app.dev.test and com.piratecinema.app.dev per user
+request. pm list packages piratecinema now returns only com.piratecinema.app.
+Main cold launch succeeded, versionCode68/name0.6.3-rc.3, local engine responds.
+Auto-review rejected main-branch advancement as separately unauthorised and not
+required for publishing; safe alternative pushed only codex work branch and
+published its commit. main unchanged. Stable0.6.2 unchanged. Long-run failures
+remain disclosed; no stable certification or actual speech recognition claim.
