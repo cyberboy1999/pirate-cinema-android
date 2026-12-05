@@ -1,8 +1,6 @@
 package com.piratecinema.app;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import com.arthenica.ffmpegkit.FFmpegKit;
-import com.arthenica.ffmpegkit.ReturnCode;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -18,31 +16,10 @@ public class TorrentMediaTest {
         java.io.File file=java.io.File.createTempFile("owned-sparse-test-",".bin",androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir());
         try{try(java.io.RandomAccessFile stream=new java.io.RandomAccessFile(file,"rw")){stream.setLength(1024L*1024*1024);}assertTrue(TorrentService.allocated(file,file.getParentFile().getCanonicalPath()+java.io.File.separator)<1024*1024);}finally{assertTrue(file.delete());}
     }
-    @Test public void nativeRuntimeLoadsWithItsDependencies(){
-        var session=FFmpegKit.executeWithArguments(new String[]{"-version"});
-        assertTrue(ReturnCode.isSuccess(session.getReturnCode()));
-        System.out.println("Native media runtime: "+session.getOutput().split("\n")[0]);
-    }
     @Test public void externalPlayerWaitsForVerifiedTorrentData() throws Exception {
         JSONObject empty=new JSONObject("{\"progress_bytes\":0,\"live\":{\"download_speed\":{\"human_readable\":\"0.06 MiB/s\"},\"snapshot\":{\"peer_stats\":{\"live\":1}}}}");
         assertFalse(ExternalPlayerPlugin.isPlaybackReady(empty));
         assertTrue(ExternalPlayerPlugin.playbackWaitError(empty).contains("0.06 MiB/s"));
         assertTrue(ExternalPlayerPlugin.isPlaybackReady(new JSONObject("{\"progress_bytes\":4194304}")));
-    }
-    @Test public void vodTimelineAndAudioVariantsAreValid() throws Exception {
-        TorrentMediaPlugin.Media media=new TorrentMediaPlugin.Media();
-        media.height=360;media.duration=13.25;
-        media.audio.put(new JSONObject().put("name","1 · eng"));
-        media.audio.put(new JSONObject().put("name","2 · eng\"\n"));
-        String master=TorrentMediaPlugin.master(media);
-        assertTrue(master.contains("NAME=\"1 · eng\""));
-        assertTrue(master.contains("NAME=\"2 · eng\""));
-        assertTrue(master.contains("video/240/index.m3u8"));
-        assertTrue(master.contains("video/360/index.m3u8"));
-        assertFalse(master.contains("video/480/"));
-        String playlist=TorrentMediaPlugin.playlist(media);
-        assertTrue(playlist.contains("#EXTINF:1.250,\nsegment-2.ts"));
-        assertFalse(playlist.contains("segment-3.ts"));
-        assertTrue(playlist.endsWith("#EXT-X-ENDLIST\n"));
     }
 }

@@ -122,7 +122,7 @@ impl HttpApi {
             );
         }
 
-        let cors_layer = {
+        let (cors_layer, browser_origin_guard) = {
             use tower_http::cors::{AllowHeaders, AllowOrigin};
 
             const ALLOWED_ORIGINS: [&[u8]; 4] = [
@@ -139,15 +139,32 @@ impl HttpApi {
                 .ok()
                 .and_then(|value| regex::bytes::Regex::new(&value).ok());
 
-            tower_http::cors::CorsLayer::default()
-                .allow_origin(AllowOrigin::predicate(move |v, _| {
-                    ALLOWED_ORIGINS.contains(&v.as_bytes())
-                        || allow_regex
-                            .as_ref()
-                            .map(move |r| r.is_match(v.as_bytes()))
-                            .unwrap_or(false)
-                }))
-                .allow_headers(AllowHeaders::any())
+            let trusted_origin = Arc::new(move |v: &http::HeaderValue| {
+                ALLOWED_ORIGINS.contains(&v.as_bytes())
+                    || allow_regex
+                        .as_ref()
+                        .map(move |r| r.is_match(v.as_bytes()))
+                        .unwrap_or(false)
+            });
+            let cors_origin = trusted_origin.clone();
+            let cors = tower_http::cors::CorsLayer::default()
+                .allow_origin(AllowOrigin::predicate(move |v, _| cors_origin(v)))
+                .allow_headers(AllowHeaders::any());
+            // CORS hides a response, but does not prevent simple cross-origin POSTs
+            // from reaching mutation handlers. Native players have no Origin header.
+            let guard = axum::middleware::from_fn(move |request: Request, next: Next| {
+                let rejected = request
+                    .headers()
+                    .get(http::header::ORIGIN)
+                    .is_some_and(|origin| !trusted_origin(origin));
+                async move {
+                    if rejected {
+                        return StatusCode::FORBIDDEN.into_response();
+                    }
+                    next.run(request).await
+                }
+            });
+            (cors, guard)
         };
 
         // Simple one-user basic auth
@@ -170,6 +187,7 @@ impl HttpApi {
 
         let app = main_router
             .layer(cors_layer)
+            .layer(browser_origin_guard)
             .layer(
                 tower_http::trace::TraceLayer::new_for_http()
                     .make_span_with(|req: &Request| {

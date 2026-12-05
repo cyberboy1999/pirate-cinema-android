@@ -1,0 +1,70 @@
+package com.piratecinema.app;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import static org.junit.Assert.*;
+
+/** Real UI + real public Sintel torrent in the isolated QA profile. */
+@RunWith(AndroidJUnit4.class)
+public class DesktopPlayerUiTest {
+    private WebView web;
+    private static WebView find(View v){if(v instanceof WebView)return (WebView)v;if(v instanceof ViewGroup){var g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){var found=find(g.getChildAt(i));if(found!=null)return found;}}return null;}
+    private String js(String source)throws Exception{var latch=new CountDownLatch(1);String[] result={null};InstrumentationRegistry.getInstrumentation().runOnMainSync(()->web.evaluateJavascript(source,value->{result[0]=value;latch.countDown();}));assertTrue("JavaScript callback timed out",latch.await(10,TimeUnit.SECONDS));return result[0];}
+    private void until(String expression,long timeout)throws Exception{long end=SystemClock.elapsedRealtime()+timeout;while(SystemClock.elapsedRealtime()<end){if("true".equals(js(expression)))return;Thread.sleep(250);}fail("UI condition timed out: "+expression+"; last="+js(expression));}
+    @Test public void actualTorrentArtPlayerDecodesSeeksAndExitsFullscreen()throws Exception{
+        org.junit.Assume.assumeTrue("Explicit real torrent test only","true".equals(InstrumentationRegistry.getArguments().getString("realTorrent")));
+        var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();assertTrue(context.getPackageName().endsWith(".dev"));
+        Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.runOnMainSync(()->web=find(activity.getWindow().getDecorView()));assertNotNull(web);
+        until("Boolean(document.querySelector('main'))",20000);
+        js("localStorage.setItem('pirate-cinema-mobile-language','ru');[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Начать')?.click();[...document.querySelectorAll('nav button')].find(b=>b.textContent.trim()==='Медиатека')?.click();true");
+        until("[...document.querySelectorAll('button strong')].some(b=>/Sintel/i.test(b.textContent))",20000);
+        js("[...document.querySelectorAll('button')].find(b=>b.querySelector('strong')&&/Sintel/i.test(b.textContent)).click();true");
+        until("[...document.querySelectorAll('button')].some(b=>['Воспроизвести','Сначала'].includes(b.textContent.trim()))",20000);
+        js("[...document.querySelectorAll('button')].find(b=>['Воспроизвести','Сначала'].includes(b.textContent.trim())).click();true");
+        until("Boolean(document.querySelector('.desktop-player-surface')?.__art)",45000);
+        until("(()=>{const v=document.querySelector('video');return Boolean(v&&v.videoWidth>0&&v.currentTime>2&&!v.paused)})()",90000);
+        System.out.println("ART actual torrent dimensions/time: "+js("(()=>{const v=document.querySelector('video');return [v.videoWidth,v.videoHeight,v.currentTime]})()"));
+        js("document.querySelector('video').pause();true");assertEquals("true",js("document.querySelector('video').paused"));
+        js("document.querySelector('video').currentTime=120;document.querySelector('video').play();true");
+        until("document.querySelector('video').currentTime>121&&!document.querySelector('video').seeking",60000);
+        js("document.querySelector('video').currentTime=30;true");
+        until("document.querySelector('video').currentTime>31&&document.querySelector('video').currentTime<60&&!document.querySelector('video').seeking",60000);
+        js("document.querySelector('.desktop-player-surface').__art.setting.show=true;true");
+        for(String label:new String[]{"Серия / файл","Качество","Звуковая дорожка","Субтитры"})assertEquals(label,"true",js("document.querySelector('.art-settings').textContent.includes('"+label+"')"));
+        int soakSeconds=Integer.parseInt(InstrumentationRegistry.getArguments().getString("artSoakSeconds","0"));
+        if(soakSeconds>0){
+            js("document.querySelector('video').loop=true;document.querySelector('video').muted=true;true");
+            long began=SystemClock.elapsedRealtime(),end=began+soakSeconds*1000L,lastFramesAt=began,previousFrames=-1,peakPss=0;
+            double previousPosition=-1,progress=0;
+            while(SystemClock.elapsedRealtime()<end){
+                var sample=new org.json.JSONArray(js("(()=>{const v=document.querySelector('video');return [v.currentTime,v.duration,v.getVideoPlaybackQuality().totalVideoFrames,v.videoWidth,Boolean(v.error),v.paused]})()"));
+                double time=sample.getDouble(0),duration=sample.getDouble(1);long frames=sample.getLong(2),now=SystemClock.elapsedRealtime();
+                assertFalse("Web video error",sample.getBoolean(4));assertFalse("Unexpected pause",sample.getBoolean(5));assertTrue("No video dimensions",sample.getInt(3)>0);
+                if(frames!=previousFrames)lastFramesAt=now;assertTrue("No decoded frames for 60s",now-lastFramesAt<60000);previousFrames=frames;
+                if(previousPosition>=0)progress+=time>=previousPosition?time-previousPosition:Math.max(0,duration-previousPosition)+time;previousPosition=time;
+                peakPss=Math.max(peakPss,android.os.Debug.getPss());assertTrue("App process PSS exceeds 512MiB",peakPss<512*1024);
+                var cache=new java.io.File(context.getCacheDir(),"librqbit-stream");long allocated=TorrentService.allocated(cache,cache.getCanonicalPath()+java.io.File.separator);assertTrue("Payload exceeds bounded cache",allocated<=392L*1024*1024);
+                System.out.println("ARTSOAK elapsedSec="+(now-began)/1000+" frames="+frames+" progressSec="+progress+" appPeakPssKiB="+peakPss+" allocatedBytes="+allocated);
+                Thread.sleep(Math.min(30000,Math.max(1,end-SystemClock.elapsedRealtime())));
+            }
+            assertTrue("Actual timeline progress is too short",progress>=soakSeconds-60);System.out.println("PASS ArtPlayer soak seconds="+soakSeconds+" progressSec="+progress+" appPeakPssKiB="+peakPss);
+        }
+        js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('.desktop-player-surface').__art.fullscreenWeb=true;true");
+        until("document.querySelector('.desktop-player-surface').__art.fullscreenWeb",5000);
+        instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        until("Boolean(document.querySelector('.desktop-player-surface')?.__art)&&!document.querySelector('.desktop-player-surface').__art.fullscreenWeb",5000);
+        instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        until("!document.querySelector('.desktop-player-surface')",5000);
+    }
+}

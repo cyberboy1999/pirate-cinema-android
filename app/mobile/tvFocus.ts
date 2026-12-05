@@ -34,6 +34,7 @@ export function useTvFocus(enabled:boolean,scope:string){
       // While Android's editor is active, arrows belong to its cursor/selection.
       if(textField(active)&&active.dataset.tvEditing==="true")return;
       if(active?.matches("select"))return;
+      if(active?.classList.contains("desktop-player-surface"))return;
       lock(active);
       const elements=focusable();
       if(!elements.length)return;

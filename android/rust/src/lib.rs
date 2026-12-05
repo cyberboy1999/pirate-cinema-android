@@ -191,31 +191,41 @@ fn build_compact_search_index(source: &std::path::Path, target: &std::path::Path
         anyhow::bail!("compressed search index is too large");
     }
     let temporary = target.with_extension("idx.tmp");
-    let mut output = BufWriter::with_capacity(256 * 1024, File::create(&temporary)?);
-    output.write_all(COMPACT_INDEX_MAGIC)?;
-    let reader = BufReader::with_capacity(
-        256 * 1024,
-        LimitedJsonRead {
-            inner: DeflateDecoder::new(file),
-            total: 0,
-            in_string: false,
-            escaped: false,
-            string_bytes: 0,
-        },
-    );
-    let mut deserializer = serde_json::Deserializer::from_reader(reader);
-    deserializer.deserialize_seq(CompactItems {
-        writer: &mut output,
-        written: COMPACT_INDEX_MAGIC.len() as u64,
-    })?;
-    output.flush()?;
-    drop(output);
-    #[cfg(windows)]
-    if target.exists() {
-        std::fs::remove_file(target)?;
+    let result: Result<()> = (|| {
+        let mut output = BufWriter::with_capacity(256 * 1024, File::create(&temporary)?);
+        output.write_all(COMPACT_INDEX_MAGIC)?;
+        let reader = BufReader::with_capacity(
+            256 * 1024,
+            LimitedJsonRead {
+                inner: DeflateDecoder::new(file),
+                total: 0,
+                in_string: false,
+                escaped: false,
+                string_bytes: 0,
+            },
+        );
+        let mut deserializer = serde_json::Deserializer::from_reader(reader);
+        deserializer.deserialize_seq(CompactItems {
+            writer: &mut output,
+            written: COMPACT_INDEX_MAGIC.len() as u64,
+        })?;
+        deserializer.end()?;
+        output.flush()?;
+        drop(output);
+        if std::fs::metadata(&temporary)?.len() <= COMPACT_INDEX_MAGIC.len() as u64 {
+            anyhow::bail!("search index contains no valid entries");
+        }
+        #[cfg(windows)]
+        if target.exists() {
+            std::fs::remove_file(target)?;
+        }
+        std::fs::rename(&temporary, target)?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temporary);
     }
-    std::fs::rename(&temporary, target)?;
-    Ok(())
+    result
 }
 
 fn compact_search_index(source: &std::path::Path) -> Result<PathBuf> {
@@ -602,7 +612,36 @@ mod tests {
         let payload = root.path().join("payload");
         start_engine(root.path().to_path_buf(), payload.clone()).unwrap();
         start_engine(root.path().to_path_buf(), payload.clone()).unwrap();
+        let request = |method: &str, origin: Option<&str>| {
+            use std::io::{Read, Write};
+            let mut socket =
+                std::net::TcpStream::connect((Ipv4Addr::LOCALHOST, HTTP_PORT)).unwrap();
+            socket
+                .set_read_timeout(Some(std::time::Duration::from_secs(5)))
+                .unwrap();
+            let origin = origin
+                .map(|value| format!("Origin: {value}\r\n"))
+                .unwrap_or_default();
+            write!(socket, "{method} / HTTP/1.1\r\nHost: 127.0.0.1:3030\r\n{origin}Connection: close\r\nContent-Length: 0\r\n\r\n").unwrap();
+            let mut response = String::new();
+            socket.read_to_string(&mut response).unwrap();
+            response
+        };
+        let native = request("GET", None);
+        let webview = request("GET", Some("https://localhost"));
+        let foreign = request("GET", Some("https://untrusted.example"));
+        let foreign_post = request("POST", Some("https://untrusted.example"));
         stop_engine().unwrap();
+        assert!(native.starts_with("HTTP/1.1 200"));
+        assert!(webview.starts_with("HTTP/1.1 200"));
+        assert!(
+            foreign.starts_with("HTTP/1.1 403"),
+            "Foreign browser origin reached API: {foreign}"
+        );
+        assert!(
+            foreign_post.starts_with("HTTP/1.1 403"),
+            "Foreign browser POST reached API: {foreign_post}"
+        );
         assert!(!payload.exists());
         let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, HTTP_PORT)).unwrap();
         drop(listener);
@@ -636,5 +675,24 @@ mod tests {
             serde_json::from_str(&search_index(&source, "матрица").unwrap()).unwrap();
         assert_eq!(second.len(), 1);
         assert_eq!(compact.metadata().unwrap().modified().unwrap(), modified);
+    }
+
+    #[test]
+    fn failed_compaction_preserves_previous_index_and_removes_partial_output() {
+        let root = tempfile::tempdir().unwrap();
+        let source = root.path().join("candidate.ls");
+        let target = root.path().join("working.idx");
+        std::fs::write(&target, b"last known good compact index").unwrap();
+        for invalid in ["[]", "[] trailing", "not json"] {
+            let mut encoder = DeflateEncoder::new(Vec::new(), Compression::fast());
+            encoder.write_all(invalid.as_bytes()).unwrap();
+            std::fs::write(&source, encoder.finish().unwrap()).unwrap();
+            assert!(build_compact_search_index(&source, &target).is_err());
+            assert_eq!(
+                std::fs::read(&target).unwrap(),
+                b"last known good compact index"
+            );
+            assert!(!target.with_extension("idx.tmp").exists());
+        }
     }
 }

@@ -13,7 +13,7 @@ try {
     if($LASTEXITCODE){throw 'Mobile typecheck failed'}
     pnpm run android:sync
     if($LASTEXITCODE){throw 'Mobile build/sync failed'}
-    node --test tests/mobile-torrserver.test.mjs tests/mobile-rutube.test.mjs
+    pnpm test
     if($LASTEXITCODE){throw 'Mobile tests failed'}
     Push-Location android
     try{ .\gradlew.bat :app:lintRelease :app:assembleRelease; if($LASTEXITCODE){throw 'Android release build failed'} }finally{Pop-Location}

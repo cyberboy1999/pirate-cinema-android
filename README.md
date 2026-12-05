@@ -1,3 +1,7 @@
+> **Текущий предварительный выпуск / Current prerelease:0.6.3-rc.2.**
+> [Проверки и ограничения / Validation and limitations](docs/RELEASE_ANDROID_0.6.3-rc.2.md).
+> Стабильная версия / Stable:0.6.2. Документация предыдущих версий ниже сохранена как история.
+
 # Pirate Cinema Android
 
 > **0.6.3-rc.1 (предварительная версия):** добавлен встроенный Media3-плеер,
@@ -66,7 +70,7 @@ Rust JNI + librqbit
 Android system player chooser
 ```
 
-Встроенного видеоплеера, Artplayer, HLS.js, MPV и TorrServer в Android-сборке нет.
+В текущей разрабатываемой версии встроены ArtPlayer/hls.js для совместимых потоков и нативный Media3 для остальных форматов; доступен внешний плеер. MPV и TorrServer не встроены. Каталог фильмов и сериалов Cinemeta кешируется локально. Проверки текущего кандидата: [отчёт](docs/ANDROID_PLAYER_CATALOG_QA_2026-12-05.md).
 
 ### Разработка и проверка
 

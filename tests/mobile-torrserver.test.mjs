@@ -121,33 +121,20 @@ test("Android provides native playback and the system chooser",()=>{
   const css=readFileSync(new URL("../app/mobile/mobile.module.css",import.meta.url),"utf8");
   assert.match(page,/import EmbeddedPlayer from "\.\/SystemPlayer\.tsx"/);
   assert.match(rutube,/import EmbeddedPlayer from "\.\/SystemPlayer\.tsx"/);
-  assert.match(system,/ExternalPlayer\.open\(\{url:source,title,preferred,/);
+  assert.match(system,/ExternalPlayer\.open\(\{url:target,title,preferred,/);
   assert.match(system,/rutube\.ru\/api\/play\/options/);
   assert.match(page,/localStorage\.setItem\("pirate-cinema-mobile-player",\s*"system"\)/);
   assert.doesNotMatch(page,/Artplayer|type Player|choosePlayer|preferredPlayer/);
   assert.match(css,/\.players button:first-child\{display:none\}/);
-  assert.match(page,/\/update_only_files.*\/start.*method:\s*"POST"/s);
+  assert.match(system,/ExternalPlayer\.prepare/);
 });
 
-test("Android torrent HLS prefers hardware H.264 with a software fallback",()=>{
-  const source=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/TorrentMediaPlugin.java",import.meta.url),"utf8");
-  assert.match(source,/h264_mediacodec/);
-  assert.match(source,/libx264/);
-  assert.doesNotMatch(source,/isEmulator/);
-  assert.match(source,/args\.add\("h264_mediacodec"\)/);
-  assert.match(source,/"-pix_fmt","nv12","-b:v"/);
-  assert.match(source,/\+genpts\+ignidx/);
-  assert.match(source,/current\.source\.startsWith\("http:\/\/"\).*"-fflags","\+genpts\+ignidx"/);
-  assert.doesNotMatch(source,/"-flags2","\+showall"/);
-  assert.match(source,/"-frames:v","144"/);
-  assert.match(source,/done\.await\(250,TimeUnit\.MILLISECONDS\)/);
-  assert.match(source,/args\.contains\("h264_mediacodec"\)\?15:90/);
-  assert.match(source,/!failure\.startsWith\("Не удалось отменить"\)/);
-  assert.match(source,/args\.contains\("h264_mediacodec"\).*!failure\.startsWith/s);
-  assert.match(source,/finally\{sessions\.remove\(session\.getSessionId\(\)\);\}/);
-  assert.match(source,/if\(current\.closed\)\{partial\.delete\(\);throw new IOException\("Поток закрыт"\);\}/);
-  assert.match(source,/finally\{if\(current\.closed\)cleanupMedia\(current\);\}/);
-  assert.doesNotMatch(source,/commands\.execute\(\(\)->\{Media current=media/);
+test("Android uses Media3 HLS without the obsolete FFmpeg bridge",()=>{
+  const gradle=readFileSync(new URL("../android/app/build.gradle",import.meta.url),"utf8");
+  const activity=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/MainActivity.java",import.meta.url),"utf8");
+  assert.match(gradle,/media3-exoplayer-hls/);
+  assert.doesNotMatch(gradle,/ffmpeg-kit|smart-exception/);
+  assert.doesNotMatch(activity,/TorrentMediaPlugin/);
 });
 
 test("Android builds include 32-bit TV boxes while retaining x86_64 emulator support",()=>{
@@ -156,20 +143,15 @@ test("Android builds include 32-bit TV boxes while retaining x86_64 emulator sup
   assert.match(gradle,/defaultConfig[\s\S]*abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'/);
   assert.match(gradle,/release \{\s*ndk \{ abiFilters 'arm64-v8a', 'armeabi-v7a' \}/);
   assert.match(gradle,/max-page-size=16384/);
-  const media=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/TorrentMediaPlugin.java",import.meta.url),"utf8");
-  assert.match(media,/SUPPORTED_64_BIT_ABIS\.length==0[\s\S]*result\.put\("url",source\)/);
 });
 
-test("completed Android torrents use their local file for resilient AVI seeking",()=>{
-  const source=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/TorrentMediaPlugin.java",import.meta.url),"utf8");
-  assert.match(source,/stats\/v1/);
-  assert.match(source,/optBoolean\("finished",false\)/);
-  assert.match(source,/librqbit\/downloads/);
-  assert.match(source,/next\.source=playbackSource/);
-  assert.match(source,/if\(!stats\.optBoolean\("finished",false\)\)return source/);
-  assert.match(source,/session\/session\.json/);
-  assert.match(source,/matches\.size\(\)==1/);
-  assert.match(source,/if\(cancelled\.contains\(token\)\)throw new IOException\("Подготовка отменена"\);\s*media=next/);
+test("Native playback errors offer external fallback without discarding resume position",()=>{
+  const source=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/NativePlayerActivity.java",import.meta.url),"utf8");
+  const ui=readFileSync(new URL("../app/mobile/SystemPlayer.tsx",import.meta.url),"utf8");
+  assert.match(source,/requestExternal=true;finish/);
+  assert.match(source,/putExtra\("positionMs",position\)/);
+  assert.match(ui,/report\(\(result\.positionMs/);
+  assert.match(ui,/result\.requestExternal\)void open\('system',target\)/);
 });
 
 test("Android librqbit keeps a 384 MiB sparse LRU and can reacquire evicted stream pieces",()=>{
@@ -200,21 +182,22 @@ test("Android system player keeps the app back stack and external chooser",()=>{
   const page=readFileSync(new URL("../app/mobile/page.tsx",import.meta.url),"utf8");
   const player=readFileSync(new URL("../app/mobile/SystemPlayer.tsx",import.meta.url),"utf8");
   const activity=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/MainActivity.java",import.meta.url),"utf8");
-  assert.match(player,/open\("system"\)/);
-  assert.match(player,/Выбрать внешний плеер/);
+  assert.match(player,/open\('system'\)/);
+  assert.match(player,/Внешний плеер/);
   assert.match(player,/const result=await ExternalPlayer\.open/);
-  assert.match(player,/onProgress\?\.\(\(result\.positionMs\?\?position\*1000\)\/1000/);
-  assert.doesNotMatch(player,/artplayer|hls\.js/i);
+  assert.match(player,/report\(\(result\.positionMs\?\?currentPosition\.current\*1000\)\/1000/);
+  assert.match(player,/DesktopPlayer/);
+  assert.match(player,/ExternalPlayer\.prepare/);
   assert.match(page,/import EmbeddedPlayer from "\.\/SystemPlayer\.tsx"/);
   assert.match(page,/await selectEmbedded\(selected, file/);
   assert.match(activity,/if\(handling\)return/);
   const external=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/ExternalPlayerPlugin.java",import.meta.url),"utf8");
-  assert.match(external,/prepareTorrent\(uri\)/);
+  assert.match(external,/prepareTorrent\(uri,request\)/);
   assert.match(external,/update_only_files/);
   assert.match(external,/base \+ "\/start"/);
   assert.match(external,/selection == 400 && !isLive\(base\)/);
   assert.match(external,/start == 400 && !isLive\(base\)/);
-  assert.match(external,/waitForPeer\(base\)/);
+  assert.match(external,/waitForPeer\(base,request\)/);
   assert.match(external,/elapsedRealtime\(\) \+ 30_000/);
   assert.match(external,/Нет доступных пиров/);
   assert.match(external,/TorrentService\.storageWarning/);
@@ -254,13 +237,10 @@ test("Android TV uses a full-screen rail and spatial D-pad navigation",()=>{
 test("mobile home caches its catalog and lazy-loads popular posters",()=>{
   const page=readFileSync(new URL("../app/mobile/page.tsx",import.meta.url),"utf8");
   const activity=readFileSync(new URL("../android/app/src/main/java/com/piratecinema/app/MainActivity.java",import.meta.url),"utf8");
-  assert.match(page,/POPULAR_TTL\s*=\s*24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/);
-  assert.match(page,/Date\.now\(\)\s*-\s*cached\.updatedAt\s*<\s*POPULAR_TTL/);
-  assert.match(page,/cached\.items\.slice\(0,\s*12\)\.map\(normalizeCinemeta\)/);
-  assert.match(page,/localStorage\.removeItem\(POPULAR_CACHE\)/);
-  assert.match(page,/loading="lazy" decoding="async" referrerPolicy="no-referrer"/);
-  assert.match(page,/wsrv\.nl\/\?url=.*w=420&output=jpg&q=80/);
-  assert.match(page,/setTimeout\(\(\)\s*=>\s*void loadPopular\(\),\s*15000\)/);
+  const catalog=readFileSync(new URL("../app/mobile/Catalog.tsx",import.meta.url),"utf8");
+  assert.match(page,/<Catalog english=/);
+  assert.doesNotMatch(page,/loadPopular/);
+  assert.match(catalog,/loading="lazy" decoding="async" referrerPolicy="no-referrer"/);
   assert.match(activity,/SplashScreen\.installSplashScreen\(this\)/);
   assert.match(activity,/setKeepOnScreenCondition.*<1200/);
   assert.match(activity,/UI_MODE_TYPE_TELEVISION/);

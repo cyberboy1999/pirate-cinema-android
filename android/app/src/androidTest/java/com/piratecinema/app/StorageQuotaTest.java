@@ -27,7 +27,10 @@ public class StorageQuotaTest {
         int id=request("POST","/torrents",torrent.toByteArray()).getInt("id");
         try{
             JSONObject stats=request("GET","/torrents/"+id+"/stats/v1",null);
+            long initialized=System.currentTimeMillis()+15000;
+            while("initializing".equals(stats.optString("state"))&&System.currentTimeMillis()<initialized){Thread.sleep(100);stats=request("GET","/torrents/"+id+"/stats/v1",null);}
             assertEquals("live",stats.getString("state"));
+            assertEquals("No peer may create downloaded data",0,stats.getLong("progress_bytes"));
             assertEquals(0,stats.getJSONObject("live").getJSONObject("snapshot").getJSONObject("peer_stats").getInt("live"));
         }finally{request("POST","/torrents/"+id+"/delete",null);}
     }

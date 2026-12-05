@@ -19,12 +19,13 @@ public class MainActivity extends BridgeActivity {
         splash.setKeepOnScreenCondition(()->SystemClock.uptimeMillis()-splashStarted<1200);
         registerPlugin(ExternalPlayerPlugin.class);
         registerPlugin(LibrqbitPlugin.class);
-        registerPlugin(TorrentMediaPlugin.class);
         registerPlugin(MobileStoragePlugin.class);
         registerPlugin(PlatformToolsPlugin.class);
         registerPlugin(TorrentSearchPlugin.class);
         registerPlugin(PlayerScreenPlugin.class);
         super.onCreate(savedInstanceState);
+        // Playback screens are opened by the user; torrent preparation may outlive the click gesture.
+        bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
         getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true) {
             private boolean handling=false;
             @Override public void handleOnBackPressed() {

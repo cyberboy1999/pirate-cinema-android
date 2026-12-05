@@ -7,11 +7,13 @@ import { writeStorageTransaction, safeMobileHistory, safeMobileMetadata, android
 import styles from "./mobile.module.css";
 import Rutube from "./Rutube.tsx";
 import EmbeddedPlayer from "./SystemPlayer.tsx";
+import Catalog from "./Catalog.tsx";
 import TorrentControls from "./TorrentControls.tsx";
-import EngineStorage from "./EngineStorage.tsx";
+import SettingsPanel from "./SettingsPanel";
 import { Librqbit, ExternalPlayer } from "./native";
 import { useTvFocus } from "./tvFocus";
 import { recoveredHistory } from "./recovery.mjs";
+import { createSearchRequests } from "./searchRequests.mjs";
 type File = {
     id: number;
     path: string;
@@ -69,7 +71,7 @@ type SystemChecks = {
     cinemeta: boolean;
 };
 const DEFAULT_SERVER = "http://127.0.0.1:3030";
-const POPULAR_CACHE = "pirate-cinema-mobile-popular", POPULAR_TTL = 24 * 60 * 60 * 1000;
+
 const TONES = ["moon", "city", "sun", "forest", "ocean"];
 const MobileStorage = registerPlugin<{
     exportBackup(options: {
@@ -131,25 +133,24 @@ catch {
 function formatTime(value: number) { const seconds = Math.floor(Math.max(0, value) / 1000), hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60), rest = seconds % 60; return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}` : `${minutes}:${String(rest).padStart(2, "0")}`; }
 function formatBytes(value: number) { if (!value)
     return ""; const units = ["B", "KB", "MB", "GB", "TB"], power = Math.min(units.length - 1, Math.floor(Math.log(value) / Math.log(1024))); return `${(value / 1024 ** power).toFixed(power > 2 ? 1 : 0)} ${units[power]}`; }
-function popularPoster(value: string) { return value ? `https://wsrv.nl/?url=${encodeURIComponent(value)}&w=420&output=jpg&q=80` : ""; }
+
 export default function MobilePrototype() {
-    const [metadataAllowed, setMetadataAllowed] = useState(true);
+    const [metadataAllowed, setMetadataAllowed] = useState(()=>{try{return localStorage.getItem("pirate-cinema-mobile-metadata-consent")!=="no";}catch{return false;}});
     const [embedded, setEmbedded] = useState<{
         media: Media;
         file: File;
         position: number;
     } | null>(null);
     const embeddedRequest = useRef(0), embeddedRef = useRef<typeof embedded>(null), playerHistory = useRef(false);
-    async function selectEmbedded(media: Media, chosen: File, position = 0) { const request = ++embeddedRequest.current, base = `${serverUrl}/torrents/${encodeURIComponent(media.hash)}`, response = await fetch(`${base}/update_only_files`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ only_files: [chosen.id] }) }); if (!response.ok)
-        throw new Error(`Выбор файла: ${response.status}`); const started = await fetch(`${base}/start`, { method: "POST" }); if (!started.ok)
-        throw new Error(`Запуск раздачи: ${started.status}`); if (request === embeddedRequest.current) {
+    async function selectEmbedded(media: Media, chosen: File, position = 0) {
+        embeddedRequest.current++;
         if (!embeddedRef.current) {
             window.history.pushState({ pirateCinemaPlayer: true }, "", `${location.pathname}${location.search}#player`);
             playerHistory.current = true;
         }
         embeddedRef.current = { media, file: chosen, position };
         setEmbedded(embeddedRef.current);
-    } }
+    }
     function closeEmbedded() { if (playerHistory.current)
         window.history.back();
     else {
@@ -157,7 +158,7 @@ export default function MobilePrototype() {
         embeddedRef.current = null;
         setEmbedded(null);
     } }
-    const [section, setSection] = useState<Section>("home"), [filter, setFilter] = useState("all"), [sort, setSort] = useState("added"), [genre, setGenre] = useState("all"), [season, setSeason] = useState<number | null>(null), [language, setLanguage] = useState<Language>("ru"), [welcome, setWelcome] = useState(false), [tvMode, setTvMode] = useState(false), [autoNext, setAutoNext] = useState(true), [editingMetadata, setEditingMetadata] = useState(false), [editTitle, setEditTitle] = useState(""), [query, setQuery] = useState(""), [fileQuery, setFileQuery] = useState(""), [items, setItems] = useState<Media[]>([]), [popular, setPopular] = useState<Metadata[]>([]), [metadata, setMetadata] = useState<Record<string, Metadata>>({}), [results, setResults] = useState<SearchItem[]>([]), [selected, setSelected] = useState<Media | null>(null), [file, setFile] = useState<File | null>(null), [history, setHistory] = useState<Record<string, HistoryEntry>>({}), [magnetOpen, setMagnetOpen] = useState(false), [magnet, setMagnet] = useState(""), [serverUrl, setServerUrl] = useState(DEFAULT_SERVER), [serverVersion, setServerVersion] = useState(""), [diagnostic, setDiagnostic] = useState(""), [checks, setChecks] = useState<SystemChecks | null>(null), [updateUrl, setUpdateUrl] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [toast, setToast] = useState("");
+    const [section, setSection] = useState<Section>("home"), [filter, setFilter] = useState("all"), [sort, setSort] = useState("added"), [genre, setGenre] = useState("all"), [season, setSeason] = useState<number | null>(null), [language, setLanguage] = useState<Language>("ru"), [welcome, setWelcome] = useState(false), [tvMode, setTvMode] = useState(false), [autoNext, setAutoNext] = useState(true), [editingMetadata, setEditingMetadata] = useState(false), [editTitle, setEditTitle] = useState(""), [query, setQuery] = useState(""), [fileQuery, setFileQuery] = useState(""), [items, setItems] = useState<Media[]>([]), [metadata, setMetadata] = useState<Record<string, Metadata>>({}), [results, setResults] = useState<SearchItem[]>([]), [selected, setSelected] = useState<Media | null>(null), [file, setFile] = useState<File | null>(null), [history, setHistory] = useState<Record<string, HistoryEntry>>({}), [magnetOpen, setMagnetOpen] = useState(false), [magnet, setMagnet] = useState(""), [serverUrl, setServerUrl] = useState(DEFAULT_SERVER), [serverVersion, setServerVersion] = useState(""), [diagnostic, setDiagnostic] = useState(""), [checks, setChecks] = useState<SystemChecks | null>(null), [updateUrl, setUpdateUrl] = useState(""), [operationBusy, setBusy] = useState(false), [error, setError] = useState(""), [toast, setToast] = useState("");
     const historyRef = useRef<Record<string, HistoryEntry>>({});
     useEffect(()=>{
         if(!Capacitor.isNativePlatform())return;
@@ -167,15 +168,19 @@ export default function MobilePrototype() {
         }).catch(reason=>setError(String(reason)));
     },[]);
     const searchGeneration = useRef(0);
+    const queryRequests=useMemo(()=>createSearchRequests((query:string)=>TorrentSearch.search({query})),[]);
+    const [searching,setSearching]=useState(false);
+    const busy=operationBusy||searching;
     const submittedQuery = useRef("");
     useEffect(() => {
-        if (section !== "search") { searchGeneration.current++; return; }
+        if (section !== "search") { searchGeneration.current++;submittedQuery.current="";queryRequests.cancel();setSearching(false); return; }
         const clean=query.trim();
         if(clean===submittedQuery.current)return;
         searchGeneration.current++;
+        queryRequests.cancel();
         const timer=window.setTimeout(()=>{
             if(clean.length>=2)void search(clean);
-            else {setResults([]);setBusy(false);}
+            else {setResults([]);setSearching(false);}
         },400);
         return()=>window.clearTimeout(timer);
     },[query,section]);
@@ -190,7 +195,11 @@ export default function MobilePrototype() {
     const genres = useMemo(() => [...new Set(Object.values(metadata).flatMap(value => value.genres))].sort(), [metadata]);
     const t = (ru: string, en: string) => language === "en" ? en : ru;
     const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 2600); };
-    function saveHistory(next: Record<string, HistoryEntry>) { historyRef.current = next; setHistory(next); window.localStorage.setItem("pirate-cinema-mobile-history", JSON.stringify(next)); }
+    function saveHistory(next: Record<string, HistoryEntry>) {
+        try { window.localStorage.setItem("pirate-cinema-mobile-history", JSON.stringify(next)); }
+        catch { setError(t("Не удалось сохранить историю: освободите место в хранилище", "Could not save history: free some storage space")); return false; }
+        historyRef.current = next; setHistory(next); return true;
+    }
     async function connect(value = serverUrl) { setBusy(true); setError(""); try {
         const base = cleanServer(value);
         const [root, response] = await Promise.all([fetch(`${base}/`), fetch(`${base}/torrents`)]);
@@ -213,25 +222,6 @@ export default function MobilePrototype() {
     finally {
         setBusy(false);
     } }
-    async function loadPopular() { try {
-        const cached = JSON.parse(localStorage.getItem(POPULAR_CACHE) || "null");
-        if (cached && Number.isFinite(cached.updatedAt) && Date.now() - cached.updatedAt < POPULAR_TTL && Array.isArray(cached.items)) {
-            const next = cached.items.slice(0, 12).map(normalizeCinemeta).filter((item: Metadata) => item.id && item.title);
-            if (next.length) {
-                setPopular(next);
-                return;
-            }
-        }
-    }
-    catch { /* Refresh a malformed or expired cache. */ } localStorage.removeItem(POPULAR_CACHE); try {
-        const response = await fetch("https://v3-cinemeta.strem.io/catalog/movie/top.json");
-        if (response.ok) {
-            const next = ((await response.json()).metas ?? []).slice(0, 12).map(normalizeCinemeta).filter((item: Metadata) => item.id && item.title);
-            setPopular(next);
-            localStorage.setItem(POPULAR_CACHE, JSON.stringify({ updatedAt: Date.now(), items: next }));
-        }
-    }
-    catch { /* The local library remains usable offline. */ } }
     useEffect(() => { const savedLanguage = window.localStorage.getItem("pirate-cinema-mobile-language") === "en" ? "en" : "ru"; let savedHistory: Record<string, HistoryEntry> = {}, savedMetadata: Record<string, Metadata> = {}; try {
         savedHistory = safeMobileHistory(JSON.parse(window.localStorage.getItem("pirate-cinema-mobile-history") || "{}"));
     }
@@ -242,14 +232,14 @@ export default function MobilePrototype() {
     }
     catch {
         savedMetadata = {};
-    } queueMicrotask(async () => { localStorage.setItem("pirate-cinema-mobile-player", "system"); setAutoNext(localStorage.getItem("pirate-cinema-mobile-auto-next") !== "off"); setMetadataAllowed(localStorage.getItem('pirate-cinema-mobile-metadata-consent') !== 'no'); setLanguage(savedLanguage); setWelcome(window.localStorage.getItem("pirate-cinema-mobile-welcome") !== "done"); saveHistory(savedHistory); setMetadata(savedMetadata); try {
+    } queueMicrotask(async () => { localStorage.setItem("pirate-cinema-mobile-player", "system"); setAutoNext(localStorage.getItem("pirate-cinema-mobile-auto-next") !== "off"); setMetadataAllowed(localStorage.getItem('pirate-cinema-mobile-metadata-consent') !== 'no'); setLanguage(savedLanguage); setWelcome(window.localStorage.getItem("pirate-cinema-mobile-welcome") !== "done"); historyRef.current=savedHistory;setHistory(savedHistory); setMetadata(savedMetadata); try {
         const engine = Capacitor.isNativePlatform() ? await Librqbit.initialize() : { url: DEFAULT_SERVER, version: "librqbit dev" };
         setServerUrl(engine.url);
         await connect(engine.url);
     }
     catch (reason) {
         setError(reason instanceof Error ? reason.message : "Не удалось запустить librqbit");
-    } void loadPopular(); window.setTimeout(() => void loadPopular(), 15000); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    } }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => { if (!Capacitor.isNativePlatform())
         return; let active = true; const incoming = (value: {
         magnet?: string;
@@ -267,6 +257,7 @@ export default function MobilePrototype() {
     useTvFocus(tvMode, `${section}:${embedded ? "player" : "browse"}:${selected ? "detail" : "list"}:${magnetOpen ? "magnet" : "closed"}:${welcome ? "welcome" : "ready"}`);
     useEffect(() => {
         const back = (event: Event) => {
+            if(event.defaultPrevented)return;
             if (embedded) closeEmbedded();
             else if (magnetOpen) setMagnetOpen(false);
             else if (selected) setSelected(null);
@@ -327,7 +318,7 @@ export default function MobilePrototype() {
     async function findMetadata(item: Media, customTitle?: string) { if (!customTitle && metadata[item.hash])
         return metadata[item.hash]; if (!customTitle && !metadataAllowed)
         return undefined; const queries = metadataQueries(customTitle || item.title); if (!queries.length)
-        return undefined; const save = (found: Metadata) => { setMetadata(current => { const next = { ...current, [item.hash]: found }; window.localStorage.setItem("pirate-cinema-mobile-metadata", JSON.stringify(next)); return next; }); return found; }; for (const query of queries)
+        return undefined; const save = (found: Metadata) => { setMetadata(current => { const next = { ...current, [item.hash]: found }; try{window.localStorage.setItem("pirate-cinema-mobile-metadata", JSON.stringify(next));}catch{/* Optional metadata must not crash rendering when storage is full. */return current;} return next; }); return found; }; for (const query of queries)
         for (const type of item.files.length > 1 ? ["series", "movie"] : ["movie", "series"]) {
             try {
                 const response = await fetch(`https://v3-cinemeta.strem.io/catalog/${type}/top/search=${encodeURIComponent(query)}.json`, { signal: AbortSignal.timeout(8000) });
@@ -344,6 +335,8 @@ export default function MobilePrototype() {
             }
             catch { /* Try the next candidate. */ }
         } if (localStorage.getItem("pirate-cinema-mobile-tvmaze-consent") !== "yes") {
+        // Background lookups must not interrupt playback with a consent dialog.
+        if(!customTitle)return undefined;
         if (!window.confirm(t("Cinemeta не нашла совпадение. Отправить название в TVmaze для резервного поиска описания?", "Cinemeta found no match. Send the title to TVmaze for fallback metadata search?")))
             return undefined;
         localStorage.setItem("pirate-cinema-mobile-tvmaze-consent", "yes");
@@ -470,11 +463,12 @@ export default function MobilePrototype() {
         setBusy(false);
     } }
     async function search(value = query) { const clean = value.trim(); if (clean.length < 2)
-        return; const generation=++searchGeneration.current; submittedQuery.current=clean; setQuery(clean); setSection("search"); setResults([]); setError(""); setBusy(true); try {
+        return; const generation=++searchGeneration.current; submittedQuery.current=clean; setQuery(clean); setSection("search"); setResults([]); setError(""); setSearching(true); try {
         if (!Capacitor.isNativePlatform())
             throw new Error(t("Поиск RuTor доступен в Android-приложении", "RuTor search is available in the Android app"));
-        const response = await TorrentSearch.search({ query: clean });
-        if(generation!==searchGeneration.current)return;
+        const latest = await queryRequests.run(clean);
+        if(generation!==searchGeneration.current||!latest.current||!latest.data)return;
+        const response=latest.data;
         setResults(response.results);
         if (!response.results.length)
             notify(t("Раздачи не найдены", "No torrents found"));
@@ -484,7 +478,7 @@ export default function MobilePrototype() {
         setError(reason instanceof Error ? reason.message : t("Поиск недоступен", "Search unavailable"));
     }
     finally {
-        if(generation===searchGeneration.current)setBusy(false);
+        if(generation===searchGeneration.current)setSearching(false);
     } }
     async function saveServer() { if (await connect(DEFAULT_SERVER))
         notify("librqbit готов"); }
@@ -492,12 +486,12 @@ export default function MobilePrototype() {
         return; const key = `${selected.hash}:${file.id}`; if (!history[key]) {
         if (!viewed)
             return;
-        saveHistory({ ...history, [key]: { hash: selected.hash, fileId: file.id, fileName: file.name, title: selected.title, positionMs: 0, durationMs: 0, completed: true, lastPlayedAt: new Date().toISOString() } });
+        if(!saveHistory({ ...history, [key]: { hash: selected.hash, fileId: file.id, fileName: file.name, title: selected.title, positionMs: 0, durationMs: 0, completed: true, lastPlayedAt: new Date().toISOString() } }))return;
     }
     else
-        saveHistory(updatePlaybackHistory(history, key, { completed: viewed, positionMs: viewed ? 0 : history[key].positionMs })); notify(viewed ? "Отмечено как просмотренное" : "Отметка снята"); }
+        if(!saveHistory(updatePlaybackHistory(history, key, { completed: viewed, positionMs: viewed ? 0 : history[key].positionMs })))return; notify(viewed ? "Отмечено как просмотренное" : "Отметка снята"); }
     function resetProgress() { if (!selected || !file)
-        return; const key = `${selected.hash}:${file.id}`; saveHistory(updatePlaybackHistory(history, key, { positionMs: 0, completed: false })); notify("Позиция сброшена"); }
+        return; const key = `${selected.hash}:${file.id}`; if(saveHistory(updatePlaybackHistory(history, key, { positionMs: 0, completed: false })))notify("Позиция сброшена"); }
     async function remove(item: Media) { if (!window.confirm(`Удалить «${item.title}» из librqbit?`))
         return; const deleteData = window.confirm("Удалить также загруженные файлы этой раздачи и освободить место? Отмена — убрать только из списка, файлы останутся."); setBusy(true); try {
         const response = await fetch(`${serverUrl}/torrents/${encodeURIComponent(item.hash)}/${deleteData ? "delete" : "forget"}`, { method: "POST" });
@@ -558,8 +552,14 @@ export default function MobilePrototype() {
     catch (reason) {
         setError(reason instanceof Error ? reason.message : "Не удалось восстановить страховочную копию");
     } }
-    function clearHistory() { if (!window.confirm("Удалить всю историю просмотра и кеш описаний?"))
-        return; localStorage.setItem("pirate-cinema-history-cleared-at",String(Date.now())); if(Capacitor.isNativePlatform())void ExternalPlayer.clearProgress().catch(reason=>setError(String(reason))); saveHistory({}); setMetadata({}); window.localStorage.removeItem("pirate-cinema-mobile-metadata"); notify("Локальная история очищена"); }
+    function clearHistory() {
+        if(!window.confirm(t("Удалить всю историю просмотра и кеш описаний?","Delete all viewing history and cached descriptions?")))return;
+        try{writeStorageTransaction(localStorage,{"pirate-cinema-history-cleared-at":String(Date.now()),"pirate-cinema-mobile-history":"{}","pirate-cinema-mobile-metadata":"{}"});}
+        catch{setError(t("Не удалось очистить историю: проверьте свободное место","Could not clear history: check available storage"));return;}
+        historyRef.current={};setHistory({});setMetadata({});
+        if(Capacitor.isNativePlatform())void ExternalPlayer.clearProgress().catch(reason=>setError(String(reason)));
+        notify(t("Локальная история очищена","Local history cleared"));
+    }
     function navigate(next: Section) { setSection(next); setQuery(""); setError(""); if (next === "search" && Capacitor.isNativePlatform())
         void TorrentSearch.warmup().catch(() => { }); }
     const status = <button className={styles.server} onClick={() => connect()}><span>{busy ? <CircleNotch className={styles.spin} size={22}/> : online ? <Check size={22} weight="bold"/> : <X size={22}/>}</span><div><strong>{online ? t("librqbit готов", "librqbit ready") : t("librqbit недоступен", "librqbit unavailable")}</strong><small>{online ? `${items.length} ${t("раздач", "torrents")} · ${serverVersion}` : serverUrl}</small></div></button>;
@@ -575,13 +575,11 @@ export default function MobilePrototype() {
     <header className={styles.header}><h1>Pirate Cinema</h1><button className={styles.status} onClick={() => connect()}><i className={online ? "" : styles.offline}/>{online ? serverVersion : t("Не подключён", "Offline")}</button></header>
     {section === "rutube" && <Rutube english={language === "en"}/>}
     {section === "home" && <section className={styles.home}><div className={styles.hero}><span>{t("ЛОКАЛЬНЫЙ КИНОТЕАТР", "LOCAL CINEMA")}</span><h2>{items.length ? t("Всё готово к просмотру", "Ready to watch") : t("Добавьте первый фильм", "Add your first movie")}</h2><p>{items.length ? `${t("В librqbit сохранено", "Saved in librqbit")}: ${items.length}. ${t("Выберите недавнюю раздачу или найдите новую.", "Choose a recent torrent or find a new one.")}` : t("Найдите раздачу через каталог или вставьте magnet-ссылку.", "Find a torrent through the catalog or paste a magnet link.")}</p><div><button onClick={() => navigate("search")}><MagnifyingGlass size={19}/>{t("Найти фильм", "Find a movie")}</button><button onClick={() => setMagnetOpen(true)}><Magnet size={19}/>Magnet</button></div></div>{continuing && <button className={styles.continueCard} onClick={() => { const item = items.find(value => value.hash === continuing.hash); if (item)
-        void open(item, continuing.fileId); }}><span><Play size={22} weight="fill"/></span><div><small>{t("ПРОДОЛЖИТЬ ПРОСМОТР", "CONTINUE WATCHING")}</small><strong>{continuing.title}</strong><em>{continuing.fileName} · {formatTime(continuing.positionMs)}</em></div></button>}{items.length ? <><div className={styles.sectionTitle}><strong>{t("Недавно добавленные", "Recently added")}</strong><button onClick={() => navigate("library")}>{t("Все", "All")}</button></div>{mediaList(items.slice(0, continuing ? 2 : 3))}</> : <div className={styles.emptyHome}><FilmStrip size={30}/><strong>{t("Медиатека пока пуста", "Your library is empty")}</strong><span>{t("Поиск по каталогу уже доступен внутри приложения.", "Catalog search is available inside the app.")}</span></div>}{popular.length > 0 && <><div className={styles.sectionTitle}><strong>{t("Популярное", "Popular")}</strong><small>Cinemeta</small></div><div className={styles.popular}>{popular.map(movie => <button key={movie.id} onClick={() => void search(movie.title)}><span>{movie.poster && <img src={popularPoster(movie.poster)} loading="lazy" decoding="async" referrerPolicy="no-referrer" alt=""/>}{movie.rating && <i><Star size={11} weight="fill"/>{movie.rating.toFixed(1)}</i>}</span><strong>{movie.title}</strong><small>{movie.year ?? "—"}</small></button>)}</div></>}</section>}
+        void open(item, continuing.fileId); }}><span><Play size={22} weight="fill"/></span><div><small>{t("ПРОДОЛЖИТЬ ПРОСМОТР", "CONTINUE WATCHING")}</small><strong>{continuing.title}</strong><em>{continuing.fileName} · {formatTime(continuing.positionMs)}</em></div></button>}{items.length ? <><div className={styles.sectionTitle}><strong>{t("Недавно добавленные", "Recently added")}</strong><button onClick={() => navigate("library")}>{t("Все", "All")}</button></div>{mediaList(items.slice(0, continuing ? 2 : 3))}</> : <div className={styles.emptyHome}><FilmStrip size={30}/><strong>{t("Медиатека пока пуста", "Your library is empty")}</strong><span>{t("Поиск по каталогу уже доступен внутри приложения.", "Catalog search is available inside the app.")}</span></div>}{metadataAllowed&&<Catalog english={language === 'en'} onSelect={query => void search(query)}/>}</section>}
     {section === "search" && <section className={`${styles.page} ${styles.searchPage}`}><form className={styles.search} onSubmit={event => { event.preventDefault(); if (!busy)
         void search(); }}><MagnifyingGlass size={23}/><input enterKeyHint="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("Название фильма или сериала", "Movie or series title")}/><button type="submit" disabled={busy} aria-label={t("Найти", "Search")}>{busy ? <CircleNotch className={styles.spin} size={18}/> : <Play size={18} weight="fill"/>}</button></form><div className={styles.results}>{busy && <p role="status">{t("Загружаем каталог… На медленном устройстве первый поиск может занять несколько минут.", "Loading catalog… On a slow device the first search may take several minutes.")}</p>}{!busy && results.length === 0 && <p>{t("Введите название и нажмите «Найти»", "Enter a title and press Search")}</p>}{results.map((item, index) => <article key={`${item.hash}-${index}`}><div><strong>{item.title}</strong><small>{[item.quality, item.year || null, item.size, `${item.seeders} ${t("сидов", "seeds")}`].filter(Boolean).join(" · ")}</small></div><span className={styles.resultActions}><button disabled={busy} onClick={() => add(item.magnet, item.title)}><Plus size={17}/>{t("Добавить", "Add")}</button><button disabled={busy} onClick={() => add(item.magnet, item.title, true)}><Play size={17} weight="fill"/>{t("Смотреть", "Watch")}</button></span></article>)}</div></section>}
     {section === "library" && <section className={styles.page}><div className={styles.titleRow}><div><span className={styles.eyebrow}>{t("МЕДИАТЕКА", "LIBRARY")}</span><h2>{t("Сохранённые раздачи", "Saved torrents")}</h2></div><button onClick={() => connect()} aria-label={t("Обновить медиатеку", "Refresh library")}><ArrowClockwise className={busy ? styles.spin : ""} size={20}/></button></div><div className={styles.search}><MagnifyingGlass size={23}/><input enterKeyHint="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("Фильтр по названию", "Filter by title")}/>{query && <button onClick={() => setQuery("")}><X size={18}/></button>}</div><div className={styles.filters}><button className={filter === "all" ? styles.chosen : ""} onClick={() => setFilter("all")}>{t("Все", "All")}</button><button className={filter === "movie" ? styles.chosen : ""} onClick={() => setFilter("movie")}>{t("Фильмы", "Movies")}</button><button className={filter === "series" ? styles.chosen : ""} onClick={() => setFilter("series")}>{t("Сериалы", "Series")}</button><button className={filter === "progress" ? styles.chosen : ""} onClick={() => setFilter("progress")}>{t("В процессе", "In progress")}</button><button className={filter === "viewed" ? styles.chosen : ""} onClick={() => setFilter("viewed")}>{t("Просмотрено", "Watched")}</button></div><div className={styles.libraryControls}><select value={sort} onChange={event => setSort(event.target.value)}><option value="added">{t("Сначала новые", "Recently added")}</option><option value="title">{t("По названию", "By title")}</option><option value="year">{t("По году", "By year")}</option></select><select value={genre} onChange={event => setGenre(event.target.value)}><option value="all">{t("Все жанры", "All genres")}</option>{genres.map(value => <option key={value} value={value}>{value}</option>)}</select></div>{visible.length ? mediaList(visible) : <p className={styles.empty}>{t("Подходящих раздач нет", "No matching torrents")}</p>}</section>}
-    {section === "settings" && <section className={styles.settings}><span className={styles.eyebrow}>{t("НАСТРОЙКИ", "SETTINGS")}</span><h2>{t("Подключение", "Connection")}</h2>{status}<h3>{t("Язык приложения", "App language")}</h3><div className={styles.language}><button className={language === "ru" ? styles.chosen : ""} onClick={() => chooseLanguage("ru")}>Русский</button><button className={language === "en" ? styles.chosen : ""} onClick={() => chooseLanguage("en")}>English</button></div><label>{t("Локальный адрес потока", "Local stream address")}<input value={serverUrl} onChange={event => setServerUrl(event.target.value)}/></label><button className={styles.check} disabled={busy} onClick={saveServer}>{busy ? <CircleNotch className={styles.spin} size={19}/> : <LinkSimple size={19}/>} {t("Сохранить и проверить", "Save and check")}</button><button className={styles.check} disabled={busy} onClick={discoverServer}><MagnifyingGlass size={19}/>{t("Перезапустить встроенный движок", "Restart embedded engine")}</button><h3>{t("Режим экрана", "Screen mode")}</h3><div className={styles.language}><button className={!tvMode ? styles.chosen : ""} onClick={() => chooseTvMode(false)}>{t("Телефон", "Phone")}</button><button className={tvMode ? styles.chosen : ""} onClick={() => chooseTvMode(true)}><Television size={16}/>{t("Android TV", "Android TV")}</button></div><h3>{t("Диагностика", "Diagnostics")}</h3><button className={styles.check} disabled={busy} onClick={runSystemChecks}><Pulse size={19}/>{t("Проверить систему", "Check system")}</button>{checks && <div className={styles.systemChecks}>{[["librqbit", checks.torrserver], ["mpv-android", checks.mpv], [t("Сеть", "Network"), checks.network], ["Cinemeta", checks.cinemeta]].map(([label, ok]) => <span key={String(label)} className={ok ? styles.ok : styles.failed}>{ok ? <Check size={16}/> : <X size={16}/>} {String(label)}</span>)}</div>}<h3>{t("Обновления", "Updates")}</h3><button className={styles.check} disabled={busy} onClick={checkUpdates}><Globe size={19}/>{t("Проверить GitHub", "Check GitHub")}</button>{updateUrl && <button className={styles.primary} onClick={() => PlatformTools.openUrl({ url: updateUrl })}><DownloadSimple size={19}/>{t("Скачать новый APK", "Download new APK")}</button>}
-<h3>{t("Воспроизведение", "Playback")}</h3><p>{t("Видео открывается через системный выбор плеера Android.", "Video opens through the Android system player chooser.")}</p>
-<EngineStorage /><h3>{t("Приватность", "Privacy")}</h3><label><input type="checkbox" checked={metadataAllowed} onChange={event => { setMetadataAllowed(event.target.checked); localStorage.setItem("pirate-cinema-mobile-metadata-consent", event.target.checked ? "yes" : "no"); }}/>{t("Разрешить отправку названий торрентов в Cinemeta для описаний", "Allow sending torrent titles to Cinemeta for metadata")}</label><h3>{t("Локальные данные", "Local data")}</h3><div className={styles.maintenance}><button onClick={exportBackup}><DownloadSimple size={19}/><span><strong>{t("Создать копию", "Create backup")}</strong><small>{t("История, настройки, описания и RuTube", "History, settings, metadata and RuTube")}</small></span></button><button onClick={importBackup}><UploadSimple size={19}/><span><strong>{t("Восстановить", "Restore")}</strong><small>{t("Выбрать JSON-файл", "Choose a JSON file")}</small></span></button><button onClick={restoreSafetyBackup}>{t("Отменить последнее восстановление", "Undo last restore")}</button><button className={styles.danger} onClick={clearHistory}><Trash size={19}/><span><strong>{t("Очистить историю", "Clear history")}</strong><small>{t("Медиатека librqbit останется", "librqbit library stays intact")}</small></span></button></div><p className={styles.version}>Pirate Cinema {__APP_VERSION__} · Android</p></section>}
+    {section === "settings" && <SettingsPanel className={styles.settings} language={language} tvMode={tvMode} autoNext={autoNext} metadataAllowed={metadataAllowed} busy={busy} online={online} serverVersion={serverVersion} serverUrl={serverUrl} checks={checks} updateUrl={updateUrl} version={__APP_VERSION__} onLanguage={chooseLanguage} onTvMode={chooseTvMode} onAutoNext={enabled=>{setAutoNext(enabled);localStorage.setItem('pirate-cinema-mobile-auto-next',enabled?'on':'off')}} onMetadataAllowed={enabled=>{setMetadataAllowed(enabled);localStorage.setItem('pirate-cinema-mobile-metadata-consent',enabled?'yes':'no')}} onConnect={()=>void connect()} onSaveServer={()=>void saveServer()} onRestartEngine={()=>void discoverServer()} onCheckSystem={()=>void runSystemChecks()} onCheckUpdates={()=>void checkUpdates()} onDownloadUpdate={()=>void PlatformTools.openUrl({url:updateUrl})} onExportBackup={exportBackup} onImportBackup={importBackup} onUndoRestore={restoreSafetyBackup} onClearHistory={clearHistory}/>}
     {(section === "rutube" || section === "library") && <button className={styles.fab} onClick={() => { setError(""); setMagnetOpen(true); }} aria-label="Добавить magnet-ссылку"><Plus size={27}/></button>}
     <nav className={styles.nav}><button aria-current={section === "rutube" ? "page" : undefined} className={section === "rutube" ? styles.current : ""} onClick={() => navigate("rutube")}><Play size={23}/>RuTube</button><button aria-current={section === "home" ? "page" : undefined} className={section === "home" ? styles.current : ""} onClick={() => navigate("home")}><House size={23} weight={section === "home" ? "fill" : "regular"}/>{t("Главная", "Home")}</button><button aria-current={section === "search" ? "page" : undefined} className={section === "search" ? styles.current : ""} onClick={() => navigate("search")}><MagnifyingGlass size={23}/>{t("Поиск", "Search")}</button><button aria-current={section === "library" ? "page" : undefined} className={section === "library" ? styles.current : ""} onClick={() => navigate("library")}><FilmStrip size={23}/>{t("Медиатека", "Library")}</button><button aria-current={section === "settings" ? "page" : undefined} className={section === "settings" ? styles.current : ""} onClick={() => navigate("settings")}><GearSix size={23}/>{t("Настройки", "Settings")}</button></nav>
     {selected && file && <div className={styles.overlay}><button className={styles.backdrop} onClick={() => { setSelected(null); setEditingMetadata(false); }} aria-label={t("Закрыть выбор плеера", "Close player selection")}/><section className={styles.sheet}><button className={styles.close} onClick={() => { setSelected(null); setEditingMetadata(false); }}><X size={22}/></button><span className={styles.eyebrow}>{t("ВОСПРОИЗВЕДЕНИЕ", "PLAYBACK")}</span><h2>{selected.metadata?.title || selected.title}</h2>{selected.metadata && <div className={styles.metadata}>{selected.metadata.poster && <span className={styles.metadataPoster} style={{ backgroundImage: `url(${selected.metadata.poster})` }}/>}<div><small>{[selected.metadata.year, selected.metadata.rating && `★ ${selected.metadata.rating.toFixed(1)}`, selected.metadata.genres.slice(0, 2).join(" · ")].filter(Boolean).join(" · ")}</small>{selected.metadata.description && <p>{selected.metadata.description}</p>}</div></div>}{editingMetadata && <div className={styles.metadataEdit}><input value={editTitle} onChange={event => setEditTitle(event.target.value)} placeholder={t("Точное название фильма или сериала", "Exact movie or series title")}/><button onClick={() => setEditingMetadata(false)}>{t("Отмена", "Cancel")}</button><button disabled={busy || editTitle.trim().length < 2} onClick={correctMetadata}>{t("Найти", "Find")}</button></div>}{seasons.length > 1 && <div className={styles.seasons}><button className={season === null ? styles.chosen : ""} onClick={() => setSeason(null)}>{t("Все", "All")}</button>{seasons.map(value => <button key={value} className={season === value ? styles.chosen : ""} onClick={() => { setSeason(value); setFile(selected.files.find(item => item.season === value) ?? file); }}>{t("Сезон", "Season")} {value}</button>)}</div>}{selected.files.length > 6 && <div className={styles.fileSearch}><MagnifyingGlass size={18}/><input value={fileQuery} onChange={event => setFileQuery(event.target.value)} placeholder={t("Найти серию или файл", "Find episode or file")}/></div>}<label>{t("Файл", "File")}<select value={file.id} onChange={event => { setDiagnostic(""); const chosen = selected.files.find(item => item.id === Number(event.target.value)) ?? selected.files[0]; setFile(chosen); setSeason(chosen.season); }}>{selectedFiles.map(value => { const saved = history[`${selected.hash}:${value.id}`], episode = value.season !== null && value.episode !== null ? `S${String(value.season).padStart(2, "0")}E${String(value.episode).padStart(2, "0")} · ` : ""; return <option key={value.id} value={value.id}>{episode}{value.name}{saved ? ` · ${saved.completed ? t("просмотрено", "watched") : formatTime(saved.positionMs)}` : ""}</option>; })}</select></label>{currentHistory && <p className={styles.resumeInfo}>{currentHistory.completed ? t("Файл просмотрен", "File watched") : `${t("Остановились на", "Stopped at")} ${formatTime(currentHistory.positionMs)} ${t("из", "of")} ${formatTime(currentHistory.durationMs)}`}</p>}<div className={styles.historyActions}><button onClick={() => changeViewed(!currentHistory?.completed)}>{currentHistory?.completed ? <EyeSlash size={16}/> : <Eye size={16}/>} {currentHistory?.completed ? t("Не просмотрено", "Unwatched") : t("Просмотрено", "Watched")}</button>{currentHistory && currentHistory.positionMs > 0 && <button onClick={resetProgress}><ArrowClockwise size={16}/>{t("Сбросить позицию", "Reset position")}</button>}<button onClick={() => { setEditTitle(selected.metadata?.title || metadataQuery(selected.title)); setEditingMetadata(true); }}><PencilSimple size={16}/>{t("Исправить карточку", "Fix metadata")}</button><button onClick={diagnose}><Pulse size={16}/>{t("Диагностика", "Diagnostics")}</button><button className={styles.danger} onClick={() => remove(selected)}><Trash size={16}/>{t("Удалить", "Delete")}</button></div>{diagnostic && <p className={styles.diagnostic}>{diagnostic}</p>}

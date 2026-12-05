@@ -4,7 +4,7 @@ This folder contains only the Android/Capacitor/Rust application.
 
 ## Rules
 - Keep the app local-first. Do not add cloud persistence or transmit the library.
-- Android uses embedded librqbit and native Media3 playback; preserve the external system-player chooser as a compatibility option. Do not add TorrServer, Artplayer, HLS.js, Electron or MPV.
+- Android uses embedded librqbit. User request 2026-12-05 authorizes the desktop ArtPlayer/hls.js UI for browser-compatible streams; retain native Media3 and the system chooser for unsupported containers/codecs and embedded tracks. Do not add TorrServer, Electron or MPV.
 - Never commit `_secrets`, signing keys, runtime databases, torrent payloads, caches, APKs or build outputs.
 - Preserve per-file local history, the 384 MiB sparse LRU and TV D-pad accessibility.
 - After changes update `docs/PROJECT.md` and run the checks below.

@@ -22,6 +22,20 @@ import org.json.JSONObject;
 
 @CapacitorPlugin(name = "ExternalPlayer")
 public class ExternalPlayerPlugin extends Plugin {
+    private final java.util.concurrent.ExecutorService preparationWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.atomic.AtomicLong generation=new java.util.concurrent.atomic.AtomicLong();
+    private java.util.concurrent.Future<?> preparation;
+    private PluginCall preparingCall;
+    private volatile HttpURLConnection preparingConnection;
+
+    synchronized void cancelPreparation(){
+        generation.incrementAndGet();
+        if(preparation!=null){preparation.cancel(true);preparation=null;}
+        HttpURLConnection connection=preparingConnection;if(connection!=null)connection.disconnect();
+        if(preparingCall!=null){JSObject result=new JSObject();result.put("ok",false);result.put("cancelled",true);preparingCall.resolve(result);preparingCall=null;}
+    }
+    @PluginMethod public void cancelPrepare(PluginCall call){cancelPreparation();call.resolve();}
+    @Override protected void handleOnDestroy(){cancelPreparation();preparationWorker.shutdownNow();super.handleOnDestroy();}
     @PluginMethod public void clearProgress(PluginCall call){
         getContext().getSharedPreferences("native-progress",0).edit().clear().apply();
         call.resolve();
@@ -30,8 +44,11 @@ public class ExternalPlayerPlugin extends Plugin {
         String saved=getContext().getSharedPreferences("native-progress",0).getString("latest","{}");
         try{call.resolve(new JSObject(saved));}catch(org.json.JSONException error){call.reject("Сохранённая позиция повреждена",error.toString());}
     }
+    @PluginMethod public void prepare(PluginCall call){call.getData().put("preferred","prepare");open(call);}
     @PluginMethod
-    public void open(PluginCall call) {
+    public synchronized void open(PluginCall call) {
+        cancelPreparation();
+        long request=generation.get();
         String url = call.getString("url", "");
         Uri uri = Uri.parse(url);
         if (!("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()))) {
@@ -39,42 +56,63 @@ public class ExternalPlayerPlugin extends Plugin {
             return;
         }
 
+        preparingCall=call;
         if (isLocalTorrent(uri)) {
-            new Thread(() -> {
+            preparation=preparationWorker.submit(() -> {
                 try {
-                    prepareTorrent(uri);
-                    getActivity().runOnUiThread(() -> launch(call, uri));
+                    prepareTorrent(uri,request);
+                    launchIfCurrent(call,uri,request);
                 } catch (Exception error) {
-                    call.reject("Не удалось запустить раздачу: " + error.getMessage());
+                    synchronized(ExternalPlayerPlugin.this){if(request==generation.get()){preparingCall=null;preparation=null;call.reject("Не удалось запустить раздачу: " + error.getMessage());}}
                 }
-            }, "external-player-prepare").start();
+            });
             return;
         }
-        launch(call, uri);
+        launchIfCurrent(call,uri,request);
+    }
+
+    private void launchIfCurrent(PluginCall call,Uri uri,long request){
+        android.app.Activity activity=getActivity();
+        if(activity==null){synchronized(this){if(request==generation.get()){preparingCall=null;call.reject("Экран приложения закрыт");}}return;}
+        activity.runOnUiThread(()->{synchronized(ExternalPlayerPlugin.this){
+            if(request!=generation.get())return;
+            preparingCall=null;preparation=null;
+            if(activity.isFinishing()||activity.isDestroyed()){call.reject("Экран приложения закрыт");return;}
+            launch(call,uri);
+        }});
     }
 
     private boolean isLocalTorrent(Uri uri) {
         List<String> parts = uri.getPathSegments();
-        return "127.0.0.1".equals(uri.getHost()) && uri.getPort() == 3030 && parts.size() >= 4
-            && "torrents".equals(parts.get(0)) && "stream".equals(parts.get(2));
+        return "http".equals(uri.getScheme()) && "127.0.0.1".equals(uri.getHost()) && uri.getPort() == 3030 && parts.size() >= 4
+            && "torrents".equals(parts.get(0)) && "stream".equals(parts.get(2))
+            && parts.get(1).matches("(?i)[a-f0-9]{40}|[0-9]+") && parts.get(3).matches("[0-9]+");
     }
 
-    private void prepareTorrent(Uri uri) throws Exception {
+    private void checkRequest(long request) throws java.io.InterruptedIOException {
+        if(request!=generation.get()||Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException("Playback preparation cancelled");
+    }
+    void prepareTorrent(Uri uri,long request) throws Exception {
+        checkRequest(request);
         if (!TorrentService.storageWarning.isEmpty()) throw new IllegalStateException(TorrentService.storageWarning);
         List<String> parts = uri.getPathSegments();
         String base = "http://127.0.0.1:3030/torrents/" + parts.get(1);
         int selection = post(base + "/update_only_files", "{\"only_files\":[" + Integer.parseInt(parts.get(3)) + "]}", "application/json");
+        checkRequest(request);
         if (selection == 400 && !isLive(base)) throw new IllegalStateException("librqbit rejected file selection");
         int start = post(base + "/start", "", "text/plain");
+        checkRequest(request);
         if (start == 400 && !isLive(base)) throw new IllegalStateException("librqbit rejected start");
-        waitForPeer(base);
+        waitForPeer(base,request);
     }
 
-    private void waitForPeer(String base) throws Exception {
+    private void waitForPeer(String base,long request) throws Exception {
         long deadline = android.os.SystemClock.elapsedRealtime() + 30_000;
         JSONObject stats = null;
         do {
+            checkRequest(request);
             stats = json(base + "/stats/v1");
+            checkRequest(request);
             if (isPlaybackReady(stats)) return;
             Thread.sleep(1_000);
         } while (android.os.SystemClock.elapsedRealtime() < deadline);
@@ -99,7 +137,9 @@ public class ExternalPlayerPlugin extends Plugin {
 
     private int post(String target, String body, String contentType) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(target).openConnection();
+        preparingConnection=connection;
         try {
+            if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException();
             connection.setConnectTimeout(5_000);
             connection.setReadTimeout(10_000);
             connection.setRequestMethod("POST");
@@ -113,6 +153,7 @@ public class ExternalPlayerPlugin extends Plugin {
             return status;
         } finally {
             connection.disconnect();
+            if(preparingConnection==connection)preparingConnection=null;
         }
     }
 
@@ -123,7 +164,9 @@ public class ExternalPlayerPlugin extends Plugin {
 
     private JSONObject json(String target) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(target).openConnection();
+        preparingConnection=connection;
         try {
+            if(Thread.currentThread().isInterrupted())throw new java.io.InterruptedIOException();
             connection.setConnectTimeout(5_000);
             connection.setReadTimeout(5_000);
             if (connection.getResponseCode() != 200) throw new IllegalStateException("librqbit HTTP " + connection.getResponseCode());
@@ -134,15 +177,20 @@ public class ExternalPlayerPlugin extends Plugin {
             return new JSONObject(json.toString());
         } finally {
             connection.disconnect();
+            if(preparingConnection==connection)preparingConnection=null;
         }
     }
 
     private void launch(PluginCall call, Uri uri) {
+        if("prepare".equals(call.getString("preferred"))){JSObject value=new JSObject();value.put("ok",true);value.put("url",uri.toString());call.resolve(value);return;}
         if ("internal".equals(call.getString("preferred", "system"))) {
             Intent nativeIntent=new Intent(getActivity(),NativePlayerActivity.class).setData(uri);
             Double position=call.getDouble("positionMs",0.0);
             nativeIntent.putExtra("position",Math.max(0L,position.longValue()));
             nativeIntent.putExtra("title",call.getString("title","Pirate Cinema"));
+            nativeIntent.putExtra("language",call.getString("language","ru"));
+            nativeIntent.putExtra("episodeId",call.getInt("episodeId",-1));
+            if(call.getArray("episodes")!=null)nativeIntent.putExtra("episodes",call.getArray("episodes").toString());
             startActivityForResult(call,nativeIntent,"nativeResult");
             return;
         }
@@ -164,7 +212,8 @@ public class ExternalPlayerPlugin extends Plugin {
         Intent data=result.getData();
         JSObject value=new JSObject();
         value.put("ok",result.getResultCode()==Activity.RESULT_OK);
-        if(data!=null){value.put("positionMs",data.getLongExtra("positionMs",0));value.put("durationMs",data.getLongExtra("durationMs",0));value.put("completed",data.getBooleanExtra("completed",false));}
+        if(data!=null){value.put("positionMs",data.getLongExtra("positionMs",0));value.put("durationMs",data.getLongExtra("durationMs",0));value.put("completed",data.getBooleanExtra("completed",false));value.put("requestExternal",data.getBooleanExtra("requestExternal",false));}
+        if(data!=null&&data.hasExtra("nextEpisodeId"))value.put("nextEpisodeId",data.getIntExtra("nextEpisodeId",-1));
         call.resolve(value);
     }
     @ActivityCallback

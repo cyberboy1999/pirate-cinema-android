@@ -1,4 +1,36 @@
+## Latest authorized work — 2026-12-05
+- [x] Desktop ArtPlayer/hls.js assets and native fallback; actual torrent decode/seek/fullscreen regression.
+- [x] Native audio/subtitle/episode/aspect gear; real MKV and recreation regression.
+- [x] Cinemeta movies/series catalog replaces popular requests; TTL/LRU/offline cache, metadata consent.
+- [x] Compact phone/TV settings, tab navigation, D-pad disclosures and storage-full history regression.
+- [x] scrcpy sharp1280x720 via verified official3.3.4; one visible QA window.
+- [x] Host browser-origin rejection regression (200 before fix,403 after); build Android libraries in progress.
+- [ ] ArtPlayer20-minute final assertion (running until device13:27:54).
+- [ ] Install latest origin/RU-label build and run physical regressions.
+- [ ] Set HDMI2560x1440@60Hz authorized by user after soak, verify actual output/layout.
+- [ ] Complete remaining network/large-payload/phone/low-space lifecycle scenarios; no public readiness claim.
+- [ ] Signed local artifact and current report; no push/publication.
+
 # Android — актуальные задачи
+
+## Production readiness — active queue, 2026-12-04
+| Priority | Task | Status | Components / verification |
+| --- | --- | --- | --- |
+| P0 | Baseline build/test | DONE | build-debug.ps1, 34 tests, all Android ABIs |
+| P0 | Error dialog vs released player | DONE | Failing baseline reproduced; emulator regression + native playback/recreation 3/3 PASS |
+| P0 | Cancel obsolete torrent preparation | IN_PROGRESS | ExternalPlayerPlugin/SystemPlayer; asynchronous cancellation tests |
+| P0 | Search state/retry/index safety | TODO | page.tsx, TorrentSearchPlugin, Rust index; unit + integration |
+| P0 | Range, LRU and JNI audit | TODO | android/rust, vendor engine; existing/new Rust tests |
+| P1 | Native player parity | TODO | tracks/quality/aspect/episodes/title/gestures; emulator instrumentation |
+| P1 | Navigation, history and cold restore | TODO | React/native bridge; browser + emulator |
+| P1 | Library parity and metadata | TODO | favorites/watch-later/home/covers/backup; local tests |
+| P1 | Phone/tablet/TV layout | TODO | tokens/insets/focus; actual screenshots |
+| P1 | Security/dependencies/foreground lifecycle | TODO | manifests, WebView, plugins, lint/audit |
+| P1 | Long playback/network/performance | TODO | emulator actual playback/metrics; no physical claims |
+| P1 | Physical TV verification | TESTING | User authorized 2026-12-05; serial 192.168.3.142:5555, preserve original data |
+| P1 | Final APK/report | TODO | signed local build if key available; no publishing/push |
+
+The historical checks below describe the previous candidate only. Current evidence: ANDROID_QA.md; resume state: ANDROID_PROGRESS.md; parity: DESKTOP_PARITY.md.
 
 ## Выполнено и проверено на Tanix
 - [x] Обновление WebView и устранение чёрного запуска.

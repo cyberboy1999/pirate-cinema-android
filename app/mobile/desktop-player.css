@@ -1,0 +1,7 @@
+.desktop-player{width:100%;min-width:0}.desktop-player-surface{width:100%;aspect-ratio:16/9;background:#000;position:relative;border-radius:12px;overflow:hidden}
+.desktop-player .art-video-player{--art-theme:#f5c451;--art-control-height:44px;--art-bottom-gap:10px;font-family:inherit}
+.desktop-player .art-settings{max-width:min(360px,calc(100vw - 32px));max-height:calc(100% - 65px);overflow-y:auto;background:#12151bf5}
+.desktop-player .art-setting-item{min-height:44px}.desktop-player .art-control{min-width:36px}
+.desktop-player .art-fullscreen-web{border-radius:0}.desktop-player p[role=alert]{padding:12px;color:#ffb4ab;background:#211619;border-radius:12px}
+.desktop-player p button{min-height:44px;margin-left:12px;background:#f5c451;color:#171108;border:0;border-radius:10px;padding:0 12px}
+.player-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.player-choices button{min-height:44px;border:1px solid #ffffff24;border-radius:10px;padding:0 12px;background:#191d24;color:#f5f2ea}

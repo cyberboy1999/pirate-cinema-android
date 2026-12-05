@@ -62,8 +62,8 @@ public class TorrentSearchPlugin extends Plugin {
     private File currentIndex() throws Exception {
         File candidate = ensureIndex();
         if (candidate.equals(indexFile())) return candidate;
-        try { promoteIndex(candidate); return indexFile(); }
-        finally { if (candidate.exists()) candidate.delete(); }
+        try { validateAndPromote(candidate,indexFile(),backupFile()); return indexFile(); }
+        finally { if (candidate.exists()) candidate.delete(); File compact=new File(candidate.getParentFile(),"rutor.next.idx");compact.delete(); }
     }
 
     private File ensureIndex() throws Exception {
@@ -73,7 +73,7 @@ public class TorrentSearchPlugin extends Plugin {
         File backup = backupFile();
         if (!index.exists() && backup.exists() && !backup.renameTo(index)) throw new IllegalStateException("Не удалось восстановить индекс RuTor");
         if (index.length() > 1024 * 1024 && System.currentTimeMillis() - index.lastModified() < REFRESH_MS) return index;
-        File temporary = new File(directory, "rutor.tmp");
+        File temporary = new File(directory, "rutor.next.ls");
         HttpURLConnection connection = (HttpURLConnection) new URL(INDEX_URL).openConnection();
         connection.setConnectTimeout(15_000); connection.setReadTimeout(90_000); connection.setInstanceFollowRedirects(true); connection.setRequestProperty("User-Agent", "Pirate-Cinema-Android");
         try {
@@ -89,8 +89,8 @@ public class TorrentSearchPlugin extends Plugin {
         finally { connection.disconnect(); }
     }
 
-    private void promoteIndex(File candidate) throws Exception {
-        File current = indexFile(), backup = backupFile();
+    static void validateAndPromote(File candidate,File current,File backup) throws Exception {
+        if(!nativePrepareSearchIndex(candidate.getAbsolutePath()))throw new IllegalStateException("Новый индекс RuTor повреждён");
         if (backup.exists() && !backup.delete()) throw new IllegalStateException("Не удалось очистить резервный индекс RuTor");
         if (current.exists() && !current.renameTo(backup)) throw new IllegalStateException("Не удалось сохранить резервный индекс RuTor");
         if (!candidate.renameTo(current)) {
@@ -98,6 +98,10 @@ public class TorrentSearchPlugin extends Plugin {
             throw new IllegalStateException("Не удалось заменить индекс RuTor");
         }
         if (backup.exists()) backup.delete();
+        File validated=new File(candidate.getParentFile(),candidate.getName().replaceFirst("\\.[^.]+$",".idx"));
+        File compact=new File(current.getParentFile(),current.getName().replaceFirst("\\.[^.]+$",".idx"));
+        try{android.system.Os.rename(validated.getAbsolutePath(),compact.getAbsolutePath());}
+        catch(android.system.ErrnoException error){compact.delete();}
     }
 
     private File indexFile() { return new File(new File(getContext().getCacheDir(), "rutor-search"), "rutor.ls"); }
