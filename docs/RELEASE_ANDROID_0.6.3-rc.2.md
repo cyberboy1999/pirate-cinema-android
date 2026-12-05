@@ -26,3 +26,6 @@ Still pending before stable: complete network recovery/handoff, payloads exceedi
 - Physical batch13/14 initially; the only failure was the cancellation fixture binding an occupied3030 port. After fixture isolation, final rc.2 ArtPlayer and cancellation run passed2/2 (35.182s). The earlier13 checks cover native video/lifecycle/audio/subtitles/episode/aspect, settings/history quota, D-pad/cold recovery and search-index safety. This is coverage across runs, not a single14/14 result.
 - Physical local API: https://localhost200, foreignOrigin403. Production pnpm audit:0reported advisories.
 - Signed APK must match the existing release certificate and pass16KiB ZIP/ELF alignment checks. Remaining stable blockers above remain open; this release is explicitly prerelease.
+
+## Signed APK smoke check / Проверка подписанного APK
+Installed with existing signature and existing data, versionCode67/versionName0.6.3-rc.2. Main UI renders and embedded engine returns200. On this TV the Cinemeta catalog showed an unavailable state while the host endpoint returned200; the device-specific cause is unresolved. Каталог на этой приставке пока показывает ошибку; это дополнительный незакрытый фактор перед stable. No claim that catalog network access passed on this device.
