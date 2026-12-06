@@ -160,3 +160,13 @@ Read-only review found no important blockers. Published rc.3 unchanged.
 
 
 See bilingual docs/RELEASE_ANDROID_0.6.3-rc.4.md for exact candidate provenance and limits. Back trace proved parent history.back ran before cancellation on window-target events; dispatching a bubbling event from document restores capture/bubble ordering. Old test could transiently pass before teardown; strengthened delayed assertion now passes. Root Back previously left foreground service and 125944 KiB payload alive; explicit activity finish plus onDestroy stop fixes it. Binary ArrayBuffer upload previously returned HTTP400; File body passes actual hidden-input UI test. Persistence stores session.json and .torrent under files/librqbit/session, separate from payload cache.
+
+## rc.4 publication — 2026-12-06
+Published https://github.com/cyberboy1999/pirate-cinema-android/releases/tag/v0.6.3-rc.4
+from 52b51ff5b0c76e2f27d55fb3e4922a69971ed6eb on codex/android-production-readiness.
+GitHub confirms prerelease=true, APK39119411bytes and matching server asset digest
+6015263fb2d517bfcc9762ccf73f8940f77b25b066bd25fc2872046556f44400.
+Main69/0.6.3-rc.4 is installed on Tanix; no temporary test/dev packages remain.
+Final crash buffer empty. Stable0.6.2 and main branch unchanged. Generated native
+libraries and pre-existing handoff.md remain unstaged. Remaining stable gates are
+explicit in the bilingual release report; no blanket production certification.

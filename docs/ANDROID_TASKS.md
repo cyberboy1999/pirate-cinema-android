@@ -1,4 +1,5 @@
 ## Authoritative checkpoint — 2026-12-06, rc.4
+- [x] rc.4 published from 52b51ff with APK and verified GitHub SHA-256; stable remains 0.6.2.
 - [x] Signed rc.3 continuous 20-minute ArtPlayer soak PASS 1227.348s, 40 samples; not repeated on final rc.4.
 - [x] Paused import API/client and binary Capacitor .torrent upload fixed; TypeScript/53 Node/3 Rust PASS.
 - [x] Three-ABI native build and signed rc.4 release lint/signature/alignment verified.
