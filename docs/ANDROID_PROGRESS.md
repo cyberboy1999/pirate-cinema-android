@@ -129,3 +129,34 @@ Auto-review rejected main-branch advancement as separately unauthorised and not
 required for publishing; safe alternative pushed only codex work branch and
 published its commit. main unchanged. Stable0.6.2 unchanged. Long-run failures
 remain disclosed; no stable certification or actual speech recognition claim.
+
+## Active follow-up — 2026-12-06
+Signed-target instrumentation now uses optional pirateDeviceTests Gradle mode,
+with the existing signing identity and explicit releaseTarget=true. It targets
+main rather than installing a second launcher variant. End-wrap probe corrected
+to require time<10s and decoded/playing state; signed rc.3 Tanix PASS1/1,34.047s.
+A20-minute signed rc.3 run is ACTIVE, log release-local/release-soak-2026-12-06.txt,
+external-files/art-soak-trace.jsonl synced every30s; finally removes main.test
+and restarts main. Do not mark PASS until full completion. Last observed542.9s,
+video574.36/888.064s,13171frames,visible/unpaused; appPSS217768KiB.
+Independent related fix: imports previously started all payloads before file
+choice. Added paused=true handling in HTTP query/options and client; mobile
+magnet/torrent import requests paused metadata. Before regression confirmed
+initializing_paused:false; after Rust3/3 and Node53/53 plus TS PASS. Stop cleanup
+assertion retained. Android three-ABI build ACTIVE; new code not installed yet.
+Read-only review found no important blockers. Published rc.3 unchanged.
+
+## Authoritative checkpoint — 2026-12-06, rc.4
+- [x] Signed rc.3 continuous 20-minute ArtPlayer soak PASS 1227.348s, 40 samples; not repeated on final rc.4.
+- [x] Paused import API/client and binary Capacitor .torrent upload fixed; TypeScript/53 Node/3 Rust PASS.
+- [x] Three-ABI native build and signed rc.4 release lint/signature/alignment verified.
+- [x] Final rc.4 TV tests 3/3 PASS 39.588s: upload paused, root exit/cleanup, real Sintel/fullscreen Back durability.
+- [x] Saved torrent restoration after payload cleanup passes host Rust regression.
+- [x] One ~11s physical Wi-Fi interruption recovered with same app PID and new peer data; not mobile handoff.
+- [x] scrcpy Home/Search/focus smoke; only main package remains, instrumentation removed.
+- [ ] Physical phone, spoken phrase, real disk-full and Wi-Fi/mobile handoff remain unverified.
+- [ ] Earlier long-run pause/null causes remain unproven; new 20-minute run did not reproduce them.
+- Release remains prerelease. Historical active/build/failure entries below are superseded only where explicitly covered above.
+
+
+See bilingual docs/RELEASE_ANDROID_0.6.3-rc.4.md for exact candidate provenance and limits. Back trace proved parent history.back ran before cancellation on window-target events; dispatching a bubbling event from document restores capture/bubble ordering. Old test could transiently pass before teardown; strengthened delayed assertion now passes. Root Back previously left foreground service and 125944 KiB payload alive; explicit activity finish plus onDestroy stop fixes it. Binary ArrayBuffer upload previously returned HTTP400; File body passes actual hidden-input UI test. Persistence stores session.json and .torrent under files/librqbit/session, separate from payload cache.

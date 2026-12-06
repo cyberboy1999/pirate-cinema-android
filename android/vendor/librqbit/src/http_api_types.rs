@@ -12,6 +12,7 @@ pub use crate::torrent_state::peer::stats::snapshot::{PeerStatsFilter, PeerStats
 
 #[derive(Serialize, Deserialize, Default)]
 pub struct TorrentAddQueryParams {
+    pub paused: Option<bool>,
     pub overwrite: Option<bool>,
     pub output_folder: Option<String>,
     pub sub_folder: Option<String>,
@@ -94,6 +95,7 @@ impl Serialize for InitialPeers {
 impl TorrentAddQueryParams {
     pub fn into_add_torrent_options(self) -> AddTorrentOptions {
         AddTorrentOptions {
+            paused: self.paused.unwrap_or(false),
             overwrite: self.overwrite.unwrap_or(false),
             only_files_regex: self.only_files_regex,
             only_files: self.only_files.map(|o| o.0),

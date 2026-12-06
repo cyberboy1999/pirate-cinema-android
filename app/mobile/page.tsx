@@ -429,7 +429,7 @@ export default function MobilePrototype() {
         const similar = items.find(item => sameRelease(item.title, title));
         if (similar && !window.confirm(t(`В медиатеке уже есть «${similar.title}». Добавить другую раздачу этого же релиза?`, `“${similar.title}” is already in the library. Add another torrent for the same release?`)))
             return;
-        const response = await fetch(`${serverUrl}/torrents?overwrite=true`, { method: "POST", headers: { "content-type": "text/plain" }, body: clean });
+        const response = await fetch(`${serverUrl}/torrents?overwrite=true&paused=true`, { method: "POST", headers: { "content-type": "text/plain" }, body: clean });
         if (!response.ok)
             throw new Error(`librqbit ${response.status}`);
         setMagnet("");
@@ -451,7 +451,7 @@ export default function MobilePrototype() {
     async function addTorrentFile(file: globalThis.File) { setBusy(true); setError(""); try {
         if (file.size > 10 * 1024 * 1024)
             throw new Error(".torrent-файл больше 10 МБ");
-        const response = await fetch(`${serverUrl}/torrents?overwrite=true`, { method: "POST", headers: { "content-type": "application/x-bittorrent" }, body: await file.arrayBuffer() });
+        const response = await fetch(`${serverUrl}/torrents?overwrite=true&paused=true`, { method: "POST", headers: { "content-type": "application/x-bittorrent" }, body: new globalThis.File([file], file.name, {type:"application/x-bittorrent"}) });
         if (!response.ok)
             throw new Error(`librqbit ${response.status}`);
         setMagnetOpen(false);

@@ -1,3 +1,22 @@
+## Authoritative checkpoint — 2026-12-06, rc.4
+- [x] Signed rc.3 continuous 20-minute ArtPlayer soak PASS 1227.348s, 40 samples; not repeated on final rc.4.
+- [x] Paused import API/client and binary Capacitor .torrent upload fixed; TypeScript/53 Node/3 Rust PASS.
+- [x] Three-ABI native build and signed rc.4 release lint/signature/alignment verified.
+- [x] Final rc.4 TV tests 3/3 PASS 39.588s: upload paused, root exit/cleanup, real Sintel/fullscreen Back durability.
+- [x] Saved torrent restoration after payload cleanup passes host Rust regression.
+- [x] One ~11s physical Wi-Fi interruption recovered with same app PID and new peer data; not mobile handoff.
+- [x] scrcpy Home/Search/focus smoke; only main package remains, instrumentation removed.
+- [ ] Physical phone, spoken phrase, real disk-full and Wi-Fi/mobile handoff remain unverified.
+- [ ] Earlier long-run pause/null causes remain unproven; new 20-minute run did not reproduce them.
+- Release remains prerelease. Historical active/build/failure entries below are superseded only where explicitly covered above.
+
+## Active — 2026-12-06
+- [x] Accurate signed-main end-wrap check1/1 PASS34.047s; persistent bounded long-test traces.
+- [ ] Signed-main20minute diagnostic run (active; not passed yet).
+- [x] Paused-import bug reproduced and corrected in HTTP API/client/mobile; Rust3/3,Node53/53 andTS PASS.
+- [ ] Android three-ABI build and physical paused-import/start verification.
+- [ ] Remove temporary main.test package after instrumentation; leave only normal app.
+
 - [x] Published v0.6.3-rc.3 prerelease with RU/EN notes, APK and matching SHA256SUMS.
 - [x] Removed .dev and .dev.test from TV; only signed main68/0.6.3-rc.3 remains, startup/engine smoke passed.
 ## Authoritative release checkpoint — 2026-12-05

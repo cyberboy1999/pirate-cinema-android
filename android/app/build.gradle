@@ -19,7 +19,7 @@ android {
     namespace = "com.piratecinema.app"
     compileSdk = rootProject.ext.compileSdkVersion
     // A separately installed, release-signed QA profile never replaces the user's debug data.
-    testBuildType = project.hasProperty('pirateQa') ? 'release' : 'debug'
+    testBuildType = (project.hasProperty('pirateQa') || project.hasProperty('pirateDeviceTests')) ? 'release' : 'debug'
     defaultConfig {
         applicationId "com.piratecinema.app"
         minSdkVersion rootProject.ext.minSdkVersion

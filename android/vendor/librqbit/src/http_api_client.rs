@@ -93,6 +93,7 @@ impl HttpApiClient {
         async move {
             let opts = opts.unwrap_or_default();
             let params = TorrentAddQueryParams {
+                paused: Some(opts.paused),
                 overwrite: Some(opts.overwrite),
                 only_files_regex: opts.only_files_regex,
                 only_files: None,

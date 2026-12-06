@@ -28,3 +28,17 @@ No device or codec support claim may be inferred from these build results.
 
 ## Player/catalog/settings follow-up
 See [2026-12-05 report](ANDROID_PLAYER_CATALOG_QA_2026-12-05.md) for latest45Node/3Rust, physical track/settings/ArtPlayer/navigation passes and currently running ArtPlayer soak. Historical passes do not certify the current APK for public release.
+
+## Signed-target diagnostic mode — 2026-12-06
+Gradle `-PpirateDeviceTests :app:assembleReleaseAndroidTest` builds an instrumentation
+APK targeting the normal package (requires the existing release signing variables).
+Verify its certificate matches android/release-certificate.sha256 before install.
+Run DesktopPlayerUiTest with explicit `-e realTorrent true -e releaseTarget true`;
+add `-e endProbe true` for a verified end-to-start wrap, or `-e artSoakSeconds 1200`
+for the long run. It updates the owned Sintel playback history. It is not a new
+launcher variant. Remove com.piratecinema.app.test after testing.
+The long test syncs a bounded event/sample log to the app external-files directory
+art-soak-trace.jsonl every30seconds. Keep traces in ignored release-local; never
+publish local playback traces as release assets. Null JS/video samples now report
+a precise diagnostic failure instead of an unrelated JSONArray exception.
+Current rc.3 end-wrap regression on signed Tanix main passed1/1,34.047s.

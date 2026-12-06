@@ -1,5 +1,5 @@
-> **Текущий предварительный выпуск / Current prerelease:0.6.3-rc.3.**
-> [Проверки и ограничения / Validation and limitations](docs/RELEASE_ANDROID_0.6.3-rc.3.md).
+> **Текущий предварительный выпуск / Current prerelease:0.6.3-rc.4.**
+> [Проверки и ограничения / Validation and limitations](docs/RELEASE_ANDROID_0.6.3-rc.4.md).
 > Стабильная версия / Stable:0.6.2. Документация предыдущих версий ниже сохранена как история.
 
 # Pirate Cinema Android

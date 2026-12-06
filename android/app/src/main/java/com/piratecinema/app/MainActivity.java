@@ -32,12 +32,18 @@ public class MainActivity extends BridgeActivity {
             @Override public void handleOnBackPressed() {
                 if(handling)return;
                 handling=true;
-                bridge.getWebView().evaluateJavascript("(()=>{const input=document.activeElement;if(input?.dataset.tvEditing==='true'){input.readOnly=true;delete input.dataset.tvEditing;input.blur();input.focus();return true}if(!window.dispatchEvent(new Event('pirateCinemaBack',{cancelable:true})))return true;if(location.hash==='#player'){history.back();return true}return false})()",value->{
+                bridge.getWebView().evaluateJavascript("(()=>{const input=document.activeElement;if(input?.dataset.tvEditing==='true'){input.readOnly=true;delete input.dataset.tvEditing;input.blur();input.focus();return true}if(!document.dispatchEvent(new Event('pirateCinemaBack',{bubbles:true,cancelable:true})))return true;if(location.hash==='#player'){history.back();return true}return false})()",value->{
                     if("true".equals(value))bridge.getWebView().postDelayed(()->handling=false,300);
-                    else{setEnabled(false);getOnBackPressedDispatcher().onBackPressed();setEnabled(true);handling=false;}
+                    else{finishAndRemoveTask();handling=false;}
                 });
             }
         });
+    }
+
+    @Override
+    public void onDestroy() {
+        if(isFinishing())stopService(new Intent(this,TorrentService.class));
+        super.onDestroy();
     }
 
     @Override

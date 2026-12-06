@@ -23,7 +23,7 @@ public class DesktopPlayerUiTest {
     private void until(String expression,long timeout)throws Exception{long end=SystemClock.elapsedRealtime()+timeout;while(SystemClock.elapsedRealtime()<end){if("true".equals(js(expression)))return;Thread.sleep(250);}fail("UI condition timed out: "+expression+"; last="+js(expression));}
     @Test public void actualTorrentArtPlayerDecodesSeeksAndExitsFullscreen()throws Exception{
         org.junit.Assume.assumeTrue("Explicit real torrent test only","true".equals(InstrumentationRegistry.getArguments().getString("realTorrent")));
-        var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();assertTrue(context.getPackageName().endsWith(".dev"));
+        var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();assertTrue(context.getPackageName().endsWith(".dev")||("true".equals(InstrumentationRegistry.getArguments().getString("releaseTarget"))&&context.getPackageName().equals("com.piratecinema.app")));
         Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         instrumentation.runOnMainSync(()->web=find(activity.getWindow().getDecorView()));assertNotNull(web);
         until("Boolean(document.querySelector('main'))",20000);
@@ -42,20 +42,27 @@ public class DesktopPlayerUiTest {
         until("document.querySelector('video').currentTime>31&&document.querySelector('video').currentTime<60&&!document.querySelector('video').seeking",60000);
         js("document.querySelector('.desktop-player-surface').__art.setting.show=true;true");
         for(String label:new String[]{"Серия / файл","Качество","Звуковая дорожка","Субтитры"})assertEquals(label,"true",js("document.querySelector('.art-settings').textContent.includes('"+label+"')"));
-        js("window.qaPlaybackEvents=[];for(const name of ['pause','play','ended','waiting','error','seeking','seeked'])document.querySelector('video').addEventListener(name,()=>window.qaPlaybackEvents.push({name,time:document.querySelector('video').currentTime,hidden:document.hidden,loop:document.querySelector('video').loop,ended:document.querySelector('video').ended}));document.addEventListener('visibilitychange',()=>window.qaPlaybackEvents.push({name:'visibility',hidden:document.hidden}));true");
+        js("window.qaPlaybackEvents=[];const qaVideo=document.querySelector('video');const qaRecord=name=>{window.qaPlaybackEvents.push({name,at:performance.now(),time:qaVideo.currentTime,hidden:document.hidden,loop:qaVideo.loop,ended:qaVideo.ended,ready:qaVideo.readyState});if(window.qaPlaybackEvents.length>64)window.qaPlaybackEvents.shift()};for(const name of ['pause','play','ended','waiting','error','seeking','seeked'])qaVideo.addEventListener(name,()=>qaRecord(name));document.addEventListener('visibilitychange',()=>qaRecord('visibility'));true");
         if("true".equals(InstrumentationRegistry.getArguments().getString("endProbe"))){
             js("document.querySelector('video').loop=true;document.querySelector('video').currentTime=document.querySelector('video').duration-3;document.querySelector('video').play();true");
-            Thread.sleep(8000);
+            until("document.querySelector('video').currentTime<10&&!document.querySelector('video').paused&&document.querySelector('video').readyState>=2",60000);
             System.out.println("END PROBE "+js("JSON.stringify({events:window.qaPlaybackEvents,paused:document.querySelector('video').paused,time:document.querySelector('video').currentTime,duration:document.querySelector('video').duration})"));
             assertEquals("Loop should resume at start","false",js("document.querySelector('video').paused"));
         }
         int soakSeconds=Integer.parseInt(InstrumentationRegistry.getArguments().getString("artSoakSeconds","0"));
         if(soakSeconds>0){
+            try(var reset=new java.io.FileOutputStream(new java.io.File(context.getExternalFilesDir(null),"art-soak-trace.jsonl"))){reset.write(new byte[0]);}
             js("document.querySelector('video').loop=true;document.querySelector('video').muted=true;true");
             long began=SystemClock.elapsedRealtime(),end=began+soakSeconds*1000L,lastFramesAt=began,previousFrames=-1,peakPss=0;
             double previousPosition=-1,progress=0;
             while(SystemClock.elapsedRealtime()<end){
-                var sample=new org.json.JSONArray(js("(()=>{const v=document.querySelector('video');return [v.currentTime,v.duration,v.getVideoPlaybackQuality().totalVideoFrames,v.videoWidth,Boolean(v.error),v.paused]})()"));
+                String raw=js("(()=>{const v=document.querySelector('video');return {hidden:document.hidden,path:location.hash,events:window.qaPlaybackEvents||[],sample:v?[v.currentTime,v.duration,v.getVideoPlaybackQuality().totalVideoFrames,v.videoWidth,Boolean(v.error),v.paused]:null}})()");
+                var trace=new org.json.JSONObject();trace.put("elapsedMs",SystemClock.elapsedRealtime()-began);trace.put("activityFinishing",activity.isFinishing());trace.put("activityDestroyed",activity.isDestroyed());trace.put("webSample",raw);
+                try(var output=new java.io.FileOutputStream(new java.io.File(context.getExternalFilesDir(null),"art-soak-trace.jsonl"),true)){output.write((trace.toString()+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));output.getFD().sync();}
+                assertFalse("WebView evaluation unavailable; native="+trace,"null".equals(raw));
+                var state=new org.json.JSONObject(raw);
+                assertFalse("Video element disappeared; state="+state,state.isNull("sample"));
+                var sample=state.getJSONArray("sample");
                 double time=sample.getDouble(0),duration=sample.getDouble(1);long frames=sample.getLong(2),now=SystemClock.elapsedRealtime();
                 assertFalse("Web video error",sample.getBoolean(4));assertFalse("Unexpected pause; events="+js("JSON.stringify(window.qaPlaybackEvents)"),sample.getBoolean(5));assertTrue("No video dimensions",sample.getInt(3)>0);
                 if(frames!=previousFrames)lastFramesAt=now;assertTrue("No decoded frames for 60s",now-lastFramesAt<60000);previousFrames=frames;
@@ -67,11 +74,15 @@ public class DesktopPlayerUiTest {
             }
             assertTrue("Actual timeline progress is too short",progress>=soakSeconds-60);System.out.println("PASS ArtPlayer soak seconds="+soakSeconds+" progressSec="+progress+" appPeakPssKiB="+peakPss);
         }
+        js("window.qaBackTrace=[];for(const type of ['keydown','keyup'])window.addEventListener(type,event=>window.qaBackTrace.push({type,key:event.key,at:performance.now()}),true);window.addEventListener('popstate',()=>window.qaBackTrace.push({type:'popstate',hash:location.hash,at:performance.now()}));const qaHistoryBack=history.back;history.back=function(){window.qaBackTrace.push({type:'history.back',stack:new Error().stack});return qaHistoryBack.call(this)};const qaDispatch=document.dispatchEvent;document.dispatchEvent=function(event){if(event.type!=='pirateCinemaBack')return qaDispatch.call(this,event);const before=document.querySelector('.desktop-player-surface')?.__art;const row={beforeFullscreen:before?.fullscreenWeb,hash:location.hash,at:performance.now()};const result=qaDispatch.call(this,event);const after=document.querySelector('.desktop-player-surface')?.__art;window.qaBackTrace.push({...row,result,afterFullscreen:after?.fullscreenWeb,hasArt:!!after});return result};true");
         js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('.desktop-player-surface').__art.fullscreenWeb=true;true");
         until("document.querySelector('.desktop-player-surface').__art.fullscreenWeb",5000);
         instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
-        until("Boolean(document.querySelector('.desktop-player-surface')?.__art)&&!document.querySelector('.desktop-player-surface').__art.fullscreenWeb",5000);
+        try{until("Boolean(document.querySelector('.desktop-player-surface')?.__art)&&!document.querySelector('.desktop-player-surface').__art.fullscreenWeb",5000);Thread.sleep(750);assertEquals("Fullscreen Back must keep the player open","true",js("Boolean(document.querySelector('.desktop-player-surface')?.__art)"));}
+        finally{String snapshot=js("({trace:window.qaBackTrace,hasArt:!!document.querySelector('.desktop-player-surface')?.__art,fullscreen:document.querySelector('.desktop-player-surface')?.__art.fullscreenWeb,hash:location.hash,focused:document.hasFocus()})");try(var output=new java.io.FileOutputStream(new java.io.File(context.getExternalFilesDir(null),"fullscreen-back-trace.json"))){output.write(snapshot.getBytes(java.nio.charset.StandardCharsets.UTF_8));}}
+
         instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
         until("!document.querySelector('.desktop-player-surface')",5000);
+        until("Boolean(document.querySelector('[role=dialog]'))",5000);
     }
 }

@@ -612,7 +612,7 @@ mod tests {
         let payload = root.path().join("payload");
         start_engine(root.path().to_path_buf(), payload.clone()).unwrap();
         start_engine(root.path().to_path_buf(), payload.clone()).unwrap();
-        let request = |method: &str, origin: Option<&str>| {
+        let request_path = |method: &str, path: &str, origin: Option<&str>, body: &[u8]| {
             use std::io::{Read, Write};
             let mut socket =
                 std::net::TcpStream::connect((Ipv4Addr::LOCALHOST, HTTP_PORT)).unwrap();
@@ -622,16 +622,39 @@ mod tests {
             let origin = origin
                 .map(|value| format!("Origin: {value}\r\n"))
                 .unwrap_or_default();
-            write!(socket, "{method} / HTTP/1.1\r\nHost: 127.0.0.1:3030\r\n{origin}Connection: close\r\nContent-Length: 0\r\n\r\n").unwrap();
+            write!(socket, "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:3030\r\n{origin}Connection: close\r\nContent-Length: {}\r\n\r\n",body.len()).unwrap();
+            socket.write_all(body).unwrap();
             let mut response = String::new();
             socket.read_to_string(&mut response).unwrap();
             response
         };
+        let request = |method, origin| request_path(method, "/", origin, &[]);
         let native = request("GET", None);
         let webview = request("GET", Some("https://localhost"));
         let foreign = request("GET", Some("https://untrusted.example"));
         let foreign_post = request("POST", Some("https://untrusted.example"));
+        // Metadata import must be able to wait for the user's episode selection.
+        let mut torrent =
+            b"d4:infod6:lengthi1e4:name16:owned-paused.bin12:piece lengthi16384e6:pieces20:"
+                .to_vec();
+        torrent.extend_from_slice(&[
+            0x86, 0xf7, 0xe4, 0x37, 0xfa, 0xa5, 0xa7, 0xfc, 0xe1, 0x5d, 0x1d, 0xdc, 0xb9, 0xea,
+            0xea, 0xea, 0x37, 0x76, 0x67, 0xb8,
+        ]);
+        torrent.extend_from_slice(b"ee");
+        let added = request_path("POST", "/torrents?paused=true", None, &torrent);
+        let mut paused = request_path("GET", "/torrents/0/stats/v1", None, &[]);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        while paused.contains("\"state\":\"initializing\"") && std::time::Instant::now() < deadline
+        {
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            paused = request_path("GET", "/torrents/0/stats/v1", None, &[]);
+        }
         stop_engine().unwrap();
+        assert!(
+            !payload.exists(),
+            "Shutdown must clear the imported payload"
+        );
         assert!(native.starts_with("HTTP/1.1 200"));
         assert!(webview.starts_with("HTTP/1.1 200"));
         assert!(
@@ -642,9 +665,30 @@ mod tests {
             foreign_post.starts_with("HTTP/1.1 403"),
             "Foreign browser POST reached API: {foreign_post}"
         );
-        assert!(!payload.exists());
+        assert!(
+            added.starts_with("HTTP/1.1 200"),
+            "Owned metadata import failed: {added}"
+        );
+        assert!(
+            paused.contains("\"state\":\"paused\""),
+            "Import started downloads before file selection: {paused}"
+        );
         let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, HTTP_PORT)).unwrap();
         drop(listener);
+        // Payload eviction must not erase the saved torrent definition.
+        start_engine(root.path().to_path_buf(), payload.clone()).unwrap();
+        let restored = request_path("GET", "/torrents", None, &[]);
+        let restored_stats = request_path("GET", "/torrents/0/stats/v1", None, &[]);
+        stop_engine().unwrap();
+        assert!(
+            restored.contains("owned-paused.bin"),
+            "Lost saved torrent: {restored}"
+        );
+        assert!(
+            restored_stats.contains("\"state\":\"paused\"")
+                || restored_stats.contains("\"state\":\"initializing\""),
+            "Restored torrent unexpectedly downloading: {restored_stats}"
+        );
     }
 
     #[test]

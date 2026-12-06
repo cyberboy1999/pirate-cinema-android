@@ -106,3 +106,11 @@ Android TV episode picker uses an app-rendered listbox because the native WebVie
 select popup on Tanix did not visibly highlight its focused row. Selected entry
 has a checkmark; focus has accent background and contrasting text. Phone keeps
 the native select. Back closes only the list and restores trigger focus.
+
+Torrent import starts paused: the HTTP API now maps its paused
+query parameter to librqbit AddTorrentOptions; mobile magnet and torrent imports
+request it. Metadata is resolved first; ExternalPlayer selects one file and starts
+it only when playback is requested. This prevents a large multi-file collection
+from downloading all episodes while the user is still choosing a file.
+
+Root Back explicitly finishes MainActivity and stops TorrentService only when finishing; HOME/configuration changes retain it. Native Back dispatches a bubbling cancelable event from document so window capture handlers can cancel before page bubble navigation. Binary torrent uploads use File because Capacitor does not preserve ArrayBuffer bodies. Verification checkpoint: docs/RELEASE_ANDROID_0.6.3-rc.4.md.
