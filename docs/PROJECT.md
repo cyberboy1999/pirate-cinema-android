@@ -118,3 +118,5 @@ it only when playback is requested. This prevents a large multi-file collection
 from downloading all episodes while the user is still choosing a file.
 
 Root Back explicitly finishes MainActivity and stops TorrentService only when finishing; HOME/configuration changes retain it. Native Back dispatches a bubbling cancelable event from document so window capture handlers can cancel before page bubble navigation. Binary torrent uploads use File because Capacitor does not preserve ArrayBuffer bodies. Verification checkpoint: docs/RELEASE_ANDROID_0.6.3-rc.4.md.
+
+Build-tool security follow-up: scoped Capacitor CLI transitive overrides remove32 full-tree npm advisories (production-only scan had0). Frozen install, CLI CJS API smoke, sync and release build pass; APK and WebView JS hashes unchanged. See ANDROID_DEPENDENCIES_QA_2026-12-09.md. This does not certify Rust/Maven advisories.

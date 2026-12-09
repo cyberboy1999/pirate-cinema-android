@@ -44,3 +44,5 @@ profile; English UI has translated labels, but English-profile UI test not run.
 
 APK SHA256:38c3c02fa49f08c5bc99f0d70071071b90e711ade6b225de5662c81dcb3108f4.
 Local artifact release-local/android/0.6.3-rc.6/Pirate-Cinema-Android-0.6.3-rc.6-arm32-arm64.apk.
+
+Full npm audit subsequently found32 build-tool advisories; scoped overrides reduce them to0. Rebuild is bit-identical to the installed rc.6, so ongoing soak covers the final artifact. Details: ANDROID_DEPENDENCIES_QA_2026-12-09.md.

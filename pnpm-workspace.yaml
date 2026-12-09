@@ -1,3 +1,10 @@
 allowBuilds:
   esbuild: true
 
+
+# Capacitor build-tool fixes; Android runtime dependency versions stay unchanged.
+overrides:
+  '@capacitor/cli>tar': 8.0.2
+  '@ionic/utils-subprocess>cross-spawn': 7.1.1
+  'rimraf>glob': 14.0.6
+  'xcode>uuid': 11.1.1
