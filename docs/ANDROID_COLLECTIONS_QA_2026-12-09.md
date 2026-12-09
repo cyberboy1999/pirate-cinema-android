@@ -35,8 +35,7 @@ only updates after a successful transaction.
   Setup corrected and later rc.6 batch passed.
 
 ## Long run / limitations
-rc.6 20-minute signed-main ArtPlayer soak currently active; see final checkpoint
-in ANDROID_PROGRESS.md. Do not copy rc.3's successful20minutes as rc.6 coverage.
+rc.6 20-minute signed-main ArtPlayer soak PASS1/1,1237.419s total including preparation and final fullscreen/Back checks. Trace40samples, observed timeline1173.581s,28294decoded frames,1loop wrap;0paused/error/hidden samples. This is the actual final rc.6 APK, not rc.3 coverage. The14:48 Sintel MP4 was muted and looped; audible audio, episode auto-next and20minutes of peer downloading are not proved (the129302391byte torrent completed early).
 Physical phone, Wi-Fi/mobile handoff, real disk-full and spoken phrase remain
 unverified. RuTube UI regression mocks HTTP responses, not provider availability.
 CollectionsTest currently uses Russian collection labels on the Russian TV
@@ -46,3 +45,15 @@ APK SHA256:38c3c02fa49f08c5bc99f0d70071071b90e711ade6b225de5662c81dcb3108f4.
 Local artifact release-local/android/0.6.3-rc.6/Pirate-Cinema-Android-0.6.3-rc.6-arm32-arm64.apk.
 
 Full npm audit subsequently found32 build-tool advisories; scoped overrides reduce them to0. Rebuild is bit-identical to the installed rc.6, so ongoing soak covers the final artifact. Details: ANDROID_DEPENDENCIES_QA_2026-12-09.md.
+
+## Resource samples and final receipt
+Main-process PSS sampled about206–217MiB,1Activity/1WebView. /proc10s CPU deltas
+69.9%,67.3%,71.4% of one core, verified CLK_TCK100. These are not whole-app-plus-
+renderer/codec totals, instantaneous peaks or zero-leak proof. No main-process
+resource growth trend in these samples. Crash buffer empty; no matching app
+ANR/crash in captured5000event buffer. Temporary instrumentation removed; only
+main71/rc.6 installed. Device base.apk sha256 equals the local candidate hash.
+Earlier long-run failures did not reproduce; their original cause is still
+unproven. No stable certification or new public release.
+
+An initial single top snapshot showed162% app CPU; later explicit10s /proc deltas were67–71%. This does not claim a low startup peak or a universal resource budget for other boxes.

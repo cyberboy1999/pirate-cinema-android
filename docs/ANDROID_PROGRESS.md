@@ -195,3 +195,15 @@ Candidate APK SHA256 db5cd5d8e92633a05572bb0368bdf8c8fb6d96b136d1ae0d3c3d0c0002c
 - Published prerelease remains rc.4; rc.6 is a local candidate.
 
 See ANDROID_COLLECTIONS_QA_2026-12-09.md for evidence and failed setup provenance.
+
+## Final rc.6 verification — 2026-12-09
+- [x] Signed-main 20-minute ArtPlayer soak PASS1/1,1237.419s total including preparation and final Back checks.
+- [x] Persistent trace40samples,1173.581s observed timeline progression,28294last decoded frames,1loop wrap;0paused/error/hidden samples.
+- [x] Sampled main-process PSS about206–217MiB; oneActivity/oneWebView.10s /proc CPU deltas69.9%,67.3%,71.4% of one core (CLK_TCK100). Not aggregate renderer/codec memory or device CPU.
+- [x] Installed base.apk SHA256 matches final rebuilt local APK38c3c02fa49f08c5bc99f0d70071071b90e711ade6b225de5662c81dcb3108f4.
+- [x] Crash buffer empty; no matching ANR/crash event in captured5000-event buffer. Temporary test APK removed; only main71/rc.6 remains.
+- [x] Full npm audit0 after scoped build-tool fixes; frozen install/typecheck59Node/release checks PASS; rebuilt artifact bit-identical.
+- [ ] Physical phone/handoff, real disk-full, spoken phrase, Torznab, real RuTube online end-to-end remain open. Previous pause/null causes remain unproven.
+- This is a local candidate, not a stable/public release. Public prerelease remains rc.4; stable0.6.2.
+
+The long test loops the14:48 public Sintel MP4 and mutes it; this does not prove audible audio, episode auto-next, network handoff or continuous peer download for20minutes. Torrent was fully fetched129302391bytes early in the run; earlier rate-limited owned-torrent tests separately cover playback before complete download. Only sampled main-process resources are reported. Loop boundary waiting/seeking resolved in about174ms. Current20minute pass does not establish a cause for old893.89s pause/470.214s null failures. Local raw traces retained under ignored release-local, not published as assets.

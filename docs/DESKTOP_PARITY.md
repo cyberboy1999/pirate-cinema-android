@@ -19,4 +19,4 @@ Reference: current Desktop source in the separate download-center worktree. No D
 
 Current source and physical verification audit: [2026-12-09](ANDROID_AUDIT_2026-12-09.md). RuTube cancellation/playlist identity/Back fixes are in local rc.5; favorites/watch later and configurable Torznab remain absent.
 
-rc.6 follow-up: Favorites/Watch later implemented and TV5/5 PASS57.2s. Signed rc.6 20-minute soak is active; not yet passed. See ANDROID_COLLECTIONS_QA_2026-12-09.md.
+rc.6 follow-up: Favorites/Watch later implemented and TV5/5 PASS57.2s. Signed rc.6 20-minute soak PASS1/1,1237.419s incl preparation/Back; limits documented. See ANDROID_COLLECTIONS_QA_2026-12-09.md.

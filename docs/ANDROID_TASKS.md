@@ -1,10 +1,20 @@
+## Final rc.6 verification — 2026-12-09
+- [x] Signed-main 20-minute ArtPlayer soak PASS1/1,1237.419s total including preparation and final Back checks.
+- [x] Persistent trace40samples,1173.581s observed timeline progression,28294last decoded frames,1loop wrap;0paused/error/hidden samples.
+- [x] Sampled main-process PSS about206–217MiB; oneActivity/oneWebView.10s /proc CPU deltas69.9%,67.3%,71.4% of one core (CLK_TCK100). Not aggregate renderer/codec memory or device CPU.
+- [x] Installed base.apk SHA256 matches final rebuilt local APK38c3c02fa49f08c5bc99f0d70071071b90e711ade6b225de5662c81dcb3108f4.
+- [x] Crash buffer empty; no matching ANR/crash event in captured5000-event buffer. Temporary test APK removed; only main71/rc.6 remains.
+- [x] Full npm audit0 after scoped build-tool fixes; frozen install/typecheck59Node/release checks PASS; rebuilt artifact bit-identical.
+- [ ] Physical phone/handoff, real disk-full, spoken phrase, Torznab, real RuTube online end-to-end remain open. Previous pause/null causes remain unproven.
+- This is a local candidate, not a stable/public release. Public prerelease remains rc.4; stable0.6.2.
+
 ## Collections checkpoint — 2026-12-09, rc.6
 - [x] Favorites/Watch later detail toggles and library filters, single local collections key.
 - [x] Backup schema3, readable legacy schemas1/2, shared export/safety snapshot, transactional restore and undo.
 - [x] TypeScript59Node, signed release build/lint/signature/16KiB verification.
 - [x] TV5/5 PASS57.2s: collection D-pad/reload/filter/export/import/undo plus RuTube/import/exit/real Sintel regression.
 - [x] scrcpy filter/card layout visual QA; same existing UI tokens.
-- [ ] Signed rc.6 20-minute soak ACTIVE, not passed yet.
+- [x] Signed rc.6 20-minute soak PASS1/1,1237.419s incl preparation; final checkpoint above.
 - [ ] Phone/handoff, real disk-full, spoken phrase, Torznab and real RuTube online end-to-end remain open.
 - Published prerelease remains rc.4; rc.6 is a local candidate.
 
