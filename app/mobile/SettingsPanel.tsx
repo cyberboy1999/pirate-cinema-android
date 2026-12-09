@@ -75,7 +75,7 @@ export default function SettingsPanel(props: SettingsProps) {
           <button onClick={props.onImportBackup}>{tr("Восстановить из файла", "Restore from file")}</button>
           <button onClick={props.onUndoRestore}>{tr("Отменить последнее восстановление", "Undo last restore")}</button>
         </div>
-        <p className={styles.note}>{tr("В копии: история, настройки, описания и RuTube.", "Backups contain history, settings, metadata and RuTube.")}</p>
+        <p className={styles.note}>{tr("В копии: история, подборки, настройки, описания и RuTube.", "Backups contain history, collections, settings, metadata and RuTube.")}</p>
       </div>
     </details>
 

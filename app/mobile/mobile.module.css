@@ -91,3 +91,5 @@ button{color:inherit}button:disabled{cursor:not-allowed;opacity:.46}button:focus
 .rutube .list article{grid-template-columns:minmax(0,1fr) auto}
 .rutube .info{min-width:0;width:100%}
 .rutube .info strong{overflow-wrap:anywhere}
+
+.historyActions button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--surface-2)}

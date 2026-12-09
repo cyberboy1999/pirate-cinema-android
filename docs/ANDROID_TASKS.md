@@ -1,3 +1,13 @@
+## Collections checkpoint — 2026-12-09, rc.6
+- [x] Favorites/Watch later detail toggles and library filters, single local collections key.
+- [x] Backup schema3, readable legacy schemas1/2, shared export/safety snapshot, transactional restore and undo.
+- [x] TypeScript59Node, signed release build/lint/signature/16KiB verification.
+- [x] TV5/5 PASS57.2s: collection D-pad/reload/filter/export/import/undo plus RuTube/import/exit/real Sintel regression.
+- [x] scrcpy filter/card layout visual QA; same existing UI tokens.
+- [ ] Signed rc.6 20-minute soak ACTIVE, not passed yet.
+- [ ] Phone/handoff, real disk-full, spoken phrase, Torznab and real RuTube online end-to-end remain open.
+- Published prerelease remains rc.4; rc.6 is a local candidate.
+
 ## Current checkpoint — 2026-12-09
 - [x] Source audit Desktop/Android: docs/ANDROID_AUDIT_2026-12-09.md; absent favorites/watch-later, configurable Torznab and desktop FFmpeg HLS parity explicitly recorded.
 - [x] RuTube obsolete results/errors, playlist identity, empty playlist launch, modal Back/focus and unreadable default controls fixed.

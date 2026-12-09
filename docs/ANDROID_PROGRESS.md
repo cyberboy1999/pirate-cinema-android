@@ -183,3 +183,15 @@ explicit in the bilingual release report; no blanket production certification.
 
 Final evidence: release-local/audit-2026-12-09-device-final-rerun.txt, 4/4 PASS36.743s. Previous final batch had3passing and1failure80.572s only in test cleanup: nav[0] was RuTube, so unmount never occurred. Corrected to Home/Главная by label; no production change required. Earlier test left exact CURRENT-QA queue/video fixture; initial snapshot did not preserve the prior queue value, so recovery of that prior value is not claimed. Current test preserves snapshots after unmount; final visual confirms fixture absent.
 Candidate APK SHA256 db5cd5d8e92633a05572bb0368bdf8c8fb6d96b136d1ae0d3c3d0c0002cf4abd. Full artifact under release-local/android/0.6.3-rc.5. No rc.5 publication performed. UI has same existing colors and typography; detector only flagged incumbent Roboto. Read-only review found no important production defects; test-cleanup findings fixed. RuTube fullscreen specifically was not exercised; real Sintel generic fullscreen regression passed.
+
+## Collections checkpoint — 2026-12-09, rc.6
+- [x] Favorites/Watch later detail toggles and library filters, single local collections key.
+- [x] Backup schema3, readable legacy schemas1/2, shared export/safety snapshot, transactional restore and undo.
+- [x] TypeScript59Node, signed release build/lint/signature/16KiB verification.
+- [x] TV5/5 PASS57.2s: collection D-pad/reload/filter/export/import/undo plus RuTube/import/exit/real Sintel regression.
+- [x] scrcpy filter/card layout visual QA; same existing UI tokens.
+- [ ] Signed rc.6 20-minute soak ACTIVE, not passed yet.
+- [ ] Phone/handoff, real disk-full, spoken phrase, Torznab and real RuTube online end-to-end remain open.
+- Published prerelease remains rc.4; rc.6 is a local candidate.
+
+See ANDROID_COLLECTIONS_QA_2026-12-09.md for evidence and failed setup provenance.

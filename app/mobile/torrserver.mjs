@@ -95,11 +95,25 @@ export function removeTorrentHistory(history,hash){
   return Object.fromEntries(Object.entries(history??{}).filter(([,entry])=>entry?.hash!==hash));
 }
 
-export function createMobileBackup({serverUrl,player,history,metadata,rutube=[],rutubePlaylists=[],rutubeQueue=[]},createdAt=new Date().toISOString()){
-  return JSON.stringify({schema:2,createdAt,serverUrl,player,history:history??{},metadata:metadata??{},rutube,rutubePlaylists,rutubeQueue},null,2);
+export function createMobileBackup({serverUrl,player,history,metadata,rutube=[],rutubePlaylists=[],rutubeQueue=[],collections=safeMobileCollections(null)},createdAt=new Date().toISOString()){
+  return JSON.stringify({schema:3,createdAt,serverUrl,player,history:history??{},metadata:metadata??{},rutube,rutubePlaylists,rutubeQueue,collections:safeMobileCollections(collections)},null,2);
 }
 
 const isRecord=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+export const COLLECTIONS_STORAGE="pirate-cinema-mobile-collections";
+/** @returns {{favorites:string[],watchLater:string[]}} */
+export function safeMobileCollections(value){
+  const hashes=list=>Array.isArray(list)?[...new Set(list.filter(hash=>typeof hash==="string"&&/^[a-f\d]{40}$/i.test(hash)).slice(0,10000).map(hash=>hash.toLowerCase()))]:[];
+  return {favorites:hashes(value?.favorites),watchLater:hashes(value?.watchLater)};
+}
+export function toggleCollection(value,list,hash){
+  if(!["favorites","watchLater"].includes(list)||typeof hash!=="string"||!/^[a-f\d]{40}$/i.test(hash))throw new Error("Invalid collection entry");
+  const next=safeMobileCollections(value),id=hash.toLowerCase();
+  next[list]=next[list].includes(id)?next[list].filter(value=>value!==id):[...next[list],id];
+  if(next[list].length>10000)throw new Error("Collection limit reached");
+  return next;
+}
+
 export function writeStorageTransaction(storage,changes){
   const previous=Object.fromEntries(Object.keys(changes).map(key=>[key,storage.getItem(key)]));
   try{for(const [key,value] of Object.entries(changes))storage.setItem(key,value)}
@@ -122,13 +136,14 @@ export function safeMobileMetadata(value){
 export function parseMobileBackup(content){
   if(typeof content!=="string"||new TextEncoder().encode(content).length>5_000_000)throw new Error("Резервная копия слишком большая");
   const data=JSON.parse(content),record=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
-  if(![1,2].includes(data?.schema)||typeof data.serverUrl!=="string"||!["mpv","system"].includes(data.player)||!record(data.history)||!record(data.metadata))throw new Error("Неподдерживаемая резервная копия");
+  if(![1,2,3].includes(data?.schema)||typeof data.serverUrl!=="string"||!["mpv","system"].includes(data.player)||!record(data.history)||!record(data.metadata))throw new Error("Неподдерживаемая резервная копия");
   const url=new URL(data.serverUrl);if(!["http:","https:"].includes(url.protocol)||url.username||url.password)throw new Error("Недопустимый адрес движка");
   if(Object.keys(safeMobileHistory(data.history)).length!==Object.keys(data.history).length)throw new Error("Повреждена история просмотра");
   if(Object.keys(safeMobileMetadata(data.metadata)).length!==Object.keys(data.metadata).length)throw new Error("Повреждены описания");
   for(const key of ["rutube","rutubePlaylists","rutubeQueue"])if(data[key]!==undefined&&!Array.isArray(data[key]))throw new Error("Повреждена медиатека RuTube");
+  if(data.schema===3&&(!record(data.collections)||["favorites","watchLater"].some(key=>!Array.isArray(data.collections[key])||data.collections[key].length>10000||data.collections[key].some(hash=>typeof hash!=="string"||!/^[a-f\d]{40}$/i.test(hash)))))throw new Error("Повреждены подборки");
   const playlists=(data.rutubePlaylists??[]).filter(item=>/^https:\/\/rutube\.ru\/plst\/\d+\/$/.test(item?.url)&&Array.isArray(item.videos)).map(item=>({url:item.url,videos:savedRutubeVideos(item.videos)}));
-  return {...data,rutube:savedRutubeVideos(data.rutube??[]),rutubeQueue:savedRutubeVideos(data.rutubeQueue??[]),rutubePlaylists:playlists};
+  return {...data,rutube:savedRutubeVideos(data.rutube??[]),rutubeQueue:savedRutubeVideos(data.rutubeQueue??[]),rutubePlaylists:playlists,collections:safeMobileCollections(data.schema===3?data.collections:null)};
 }
 
 export function torrentFiles(raw){

@@ -7,7 +7,7 @@
 | Library/history | SQLite, per-file progress | localStorage + native checkpoint | Preserve identifiers and migration; test cold recovery |
 | Search | local RuTor / optional Torznab | native local RuTor + existing sources | Audit stale requests, retry, index promotion |
 | Navigation | persistent desktop shell | React detail and player screens | Preserve query/results/scroll/focus on Back |
-| Favorites/watch later | local named lists | Not exposed in baseline mobile library | TODO |
+| Favorites/watch later | local named lists | Detail toggles + library filters; local hash lists | rc.6, schema3 backup/undo, TV D-pad/reload regression PASS |
 | Posters/descriptions | local cache, provider identity confidence | Cinemeta + optional TVmaze, local cache | Audit ambiguity, fallback covers, privacy |
 | Series | seasons, per-file resume, next | episode grouping; React auto-next | Native stable episode IDs and aspect recreation PASS |
 | Online video/playlists | local RuTube library/history | RuTube section, API-resolved playback | Audit recovery and async cancellation |
@@ -18,3 +18,5 @@
 Reference: current Desktop source in the separate download-center worktree. No Desktop files are modified by this task.
 
 Current source and physical verification audit: [2026-12-09](ANDROID_AUDIT_2026-12-09.md). RuTube cancellation/playlist identity/Back fixes are in local rc.5; favorites/watch later and configurable Torznab remain absent.
+
+rc.6 follow-up: Favorites/Watch later implemented and TV5/5 PASS57.2s. Signed rc.6 20-minute soak is active; not yet passed. See ANDROID_COLLECTIONS_QA_2026-12-09.md.

@@ -2,7 +2,7 @@
 
 ## Current audit — 2026-12-09
 
-Published prerelease: 0.6.3-rc.4. Local candidate: 70/0.6.3-rc.5, signed with the same permanent identity. Current source audit and missing Desktop capabilities: [ANDROID_AUDIT_2026-12-09.md](ANDROID_AUDIT_2026-12-09.md). RuTube now reuses the generation request guard (exact URL mode), invalidates input edits/unmount, binds playlist identity to accepted results, and closes its modal before parent navigation. Payload LRU remains disk-backed and bounded to 384 MiB. Historical isolated .dev instructions below are not the current TV test mode: signed-main instrumentation requires explicit releaseTarget=true and is removed after testing.
+Published prerelease: 0.6.3-rc.4. Local candidate: 71/0.6.3-rc.6, signed with the same permanent identity. Favorites and Watch later are implemented as two local hash lists in one collections key. Backup schema3 includes lists; schemas1/2 remain readable without replacing current lists. Export and safety snapshots share currentBackup(), and schema3 restore only changes React state after transactional storage succeeds. Current source audit and missing Desktop capabilities: [ANDROID_AUDIT_2026-12-09.md](ANDROID_AUDIT_2026-12-09.md). RuTube now reuses the generation request guard (exact URL mode), invalidates input edits/unmount, binds playlist identity to accepted results, and closes its modal before parent navigation. Payload LRU remains disk-backed and bounded to 384 MiB. Historical isolated .dev instructions below are not the current TV test mode: signed-main instrumentation requires explicit releaseTarget=true and is removed after testing.
 
 ## Active production-readiness work (2026-12-04)
 
