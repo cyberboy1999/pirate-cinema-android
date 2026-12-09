@@ -1,3 +1,13 @@
+## Current checkpoint — 2026-12-09
+- [x] Source audit Desktop/Android: docs/ANDROID_AUDIT_2026-12-09.md; absent favorites/watch-later, configurable Torznab and desktop FFmpeg HLS parity explicitly recorded.
+- [x] RuTube obsolete results/errors, playlist identity, empty playlist launch, modal Back/focus and unreadable default controls fixed.
+- [x] TypeScript, 55 Node tests, release build/lint/signature/16KiB checks PASS; production pnpm audit 0 advisories (npm only).
+- [x] Final signed candidate TV tests 4/4 PASS 36.743s, including real Sintel decode/seek/fullscreen Back; mocked RuTube race/navigation test does not prove real RuTube online playback.
+- [x] scrcpy final visual: readable graphite buttons and no CURRENT-QA test video; test/dev APK removed, main70/0.6.3-rc.5 installed.
+- [ ] rc.5 remains local candidate, not published; public prerelease remains rc.4, stable0.6.2.
+- [ ] Final-candidate20min, physical phone/handoff, real disk-full and spoken phrase remain unverified. Earlier long-run pause/null root causes unproven.
+- [ ] Favorites/watch later with backup integration; optional Torznab; real RuTube playlist end-to-end coverage.
+
 ## Authoritative checkpoint — 2026-12-06, rc.4
 - [x] rc.4 published from 52b51ff with APK and verified GitHub SHA-256; stable remains 0.6.2.
 - [x] Signed rc.3 continuous 20-minute ArtPlayer soak PASS 1227.348s, 40 samples; not repeated on final rc.4.

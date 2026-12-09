@@ -1,5 +1,9 @@
 # Pirate Cinema Android — project overview
 
+## Current audit — 2026-12-09
+
+Published prerelease: 0.6.3-rc.4. Local candidate: 70/0.6.3-rc.5, signed with the same permanent identity. Current source audit and missing Desktop capabilities: [ANDROID_AUDIT_2026-12-09.md](ANDROID_AUDIT_2026-12-09.md). RuTube now reuses the generation request guard (exact URL mode), invalidates input edits/unmount, binds playlist identity to accepted results, and closes its modal before parent navigation. Payload LRU remains disk-backed and bounded to 384 MiB. Historical isolated .dev instructions below are not the current TV test mode: signed-main instrumentation requires explicit releaseTarget=true and is removed after testing.
+
 ## Active production-readiness work (2026-12-04)
 
 Physical TV access was authorized on2026-12-05. Tanix W2 ARMv7 QA uses an isolated .dev package; local emulator QA uses an isolated Android Studio emulator (`emulator-5580`, API 37, x86_64, 16KiB pages). The user subsequently authorized publication: 0.6.3-rc.2 is a prerelease, while stable remains 0.6.2. Current follow-up fixes are not yet published.

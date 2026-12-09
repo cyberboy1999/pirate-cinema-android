@@ -16,3 +16,5 @@
 | Branding | graphite; actual accent #f5c451 | graphite, desktop gold #f5c451 | Phone/TV styling and compact settings implemented; current QA report linked in PROJECT |
 
 Reference: current Desktop source in the separate download-center worktree. No Desktop files are modified by this task.
+
+Current source and physical verification audit: [2026-12-09](ANDROID_AUDIT_2026-12-09.md). RuTube cancellation/playlist identity/Back fixes are in local rc.5; favorites/watch later and configurable Torznab remain absent.

@@ -170,3 +170,16 @@ Main69/0.6.3-rc.4 is installed on Tanix; no temporary test/dev packages remain.
 Final crash buffer empty. Stable0.6.2 and main branch unchanged. Generated native
 libraries and pre-existing handoff.md remain unstaged. Remaining stable gates are
 explicit in the bilingual release report; no blanket production certification.
+
+## Current checkpoint — 2026-12-09
+- [x] Source audit Desktop/Android: docs/ANDROID_AUDIT_2026-12-09.md; absent favorites/watch-later, configurable Torznab and desktop FFmpeg HLS parity explicitly recorded.
+- [x] RuTube obsolete results/errors, playlist identity, empty playlist launch, modal Back/focus and unreadable default controls fixed.
+- [x] TypeScript, 55 Node tests, release build/lint/signature/16KiB checks PASS; production pnpm audit 0 advisories (npm only).
+- [x] Final signed candidate TV tests 4/4 PASS 36.743s, including real Sintel decode/seek/fullscreen Back; mocked RuTube race/navigation test does not prove real RuTube online playback.
+- [x] scrcpy final visual: readable graphite buttons and no CURRENT-QA test video; test/dev APK removed, main70/0.6.3-rc.5 installed.
+- [ ] rc.5 remains local candidate, not published; public prerelease remains rc.4, stable0.6.2.
+- [ ] Final-candidate20min, physical phone/handoff, real disk-full and spoken phrase remain unverified. Earlier long-run pause/null root causes unproven.
+- [ ] Favorites/watch later with backup integration; optional Torznab; real RuTube playlist end-to-end coverage.
+
+Final evidence: release-local/audit-2026-12-09-device-final-rerun.txt, 4/4 PASS36.743s. Previous final batch had3passing and1failure80.572s only in test cleanup: nav[0] was RuTube, so unmount never occurred. Corrected to Home/Главная by label; no production change required. Earlier test left exact CURRENT-QA queue/video fixture; initial snapshot did not preserve the prior queue value, so recovery of that prior value is not claimed. Current test preserves snapshots after unmount; final visual confirms fixture absent.
+Candidate APK SHA256 db5cd5d8e92633a05572bb0368bdf8c8fb6d96b136d1ae0d3c3d0c0002cf4abd. Full artifact under release-local/android/0.6.3-rc.5. No rc.5 publication performed. UI has same existing colors and typography; detector only flagged incumbent Roboto. Read-only review found no important production defects; test-cleanup findings fixed. RuTube fullscreen specifically was not exercised; real Sintel generic fullscreen regression passed.

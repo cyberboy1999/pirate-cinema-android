@@ -82,3 +82,12 @@ button{color:inherit}button:disabled{cursor:not-allowed;opacity:.46}button:focus
 .hero button:first-child,.primary,.search button[type="submit"],.results .resultActions button:last-child,.posterDock .posterApply{border-color:var(--accent);background:var(--accent);color:var(--on-accent);box-shadow:none}
 .hero button:first-child:active,.primary:active,.search button[type="submit"]:active,.results .resultActions button:last-child:active,.posterDock .posterApply:active{background:var(--accent-strong)}
 .tvMode .settings{padding-bottom:20px}
+
+/* RuTube shares the existing graphite controls instead of WebView white defaults. */
+.rutube form{display:grid;gap:12px;margin-bottom:16px}
+.rutube label{display:grid;gap:8px;color:var(--muted)}
+.rutube button:not(.primary):not(.info):not(.close){min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text)}
+.rutube .list{margin-top:16px}
+.rutube .list article{grid-template-columns:minmax(0,1fr) auto}
+.rutube .info{min-width:0;width:100%}
+.rutube .info strong{overflow-wrap:anywhere}

@@ -25,3 +25,18 @@ test('cache expires, is bounded and does not cache failed requests',async()=>{
  await assert.rejects(controller.run('fail'),/offline/);await assert.rejects(controller.run('fail'),/offline/);assert.equal(calls,7);
  await assert.rejects(controller.run(' '),/минимум/);
 });
+
+test('RuTube URL mode preserves case and ignores responses after input edit or screen exit',async()=>{
+ const pending=deferred();const seen=[];
+ const requests=createSearchRequests(url=>{seen.push(url);return pending.promise;},{normalize:value=>value,ttlMs:0,maxEntries:0});
+ const url='https://rutube.ru/api/search/video/?query=CaseSensitive%2FValue';
+ const old=requests.run(url);await Promise.resolve();requests.cancel();pending.resolve({results:['obsolete']});
+ assert.deepEqual(await old,{current:false});assert.deepEqual(seen,[url]);
+ const fresh=await requests.run(url);assert.equal(fresh.current,true);assert.equal(seen.length,2);
+});
+
+test('RuTube canceled page errors do not replace the current page with an error',async()=>{
+ const pending=deferred();const requests=createSearchRequests(()=>pending.promise,{normalize:value=>value,ttlMs:0,maxEntries:0});
+ const old=requests.run('https://rutube.ru/api/search/video/?query=old');await Promise.resolve();requests.cancel();
+ pending.reject(new Error('late native timeout'));assert.deepEqual(await old,{current:false});
+});

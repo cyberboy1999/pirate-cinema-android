@@ -3,13 +3,13 @@ export function normalizeSearchQuery(value){
 }
 
 // Small, memory-only cache; obsolete native completions never update a newer screen.
-export function createSearchRequests(fetchResults,{now=Date.now,ttlMs=60000,maxEntries=12}={}){
+export function createSearchRequests(fetchResults,{now=Date.now,ttlMs=60000,maxEntries=12,normalize=normalizeSearchQuery}={}){
   let generation=0;
   const cache=new Map(),pending=new Map();
   return {
     cancel(){generation++;},
     async run(value){
-      const key=normalizeSearchQuery(value),request=++generation;
+      const key=normalize(value),request=++generation;
       if([...key].length<2)throw new Error("Введите минимум 2 символа");
       const saved=cache.get(key);
       if(saved&&now()-saved.time<ttlMs){cache.delete(key);cache.set(key,saved);return {current:true,data:saved.data};}
