@@ -1,4 +1,5 @@
-> **Android 0.6.3-rc.7 — кандидат в релиз / release candidate.**
+> **Android 0.6.3-rc.7 — предварительный выпуск / prerelease.**
+> [Скачать APK / Download APK](https://github.com/cyberboy1999/pirate-cinema-android/releases/tag/v0.6.3-rc.7).
 > [Изменения, проверки и ограничения / Changes, validation and limitations](docs/RELEASE_ANDROID_0.6.3-rc.7.md).
 > [Исправления Rust / Rust security remediation](docs/ANDROID_RUST_SECURITY_2026-12-11.md).
 > Стабильная версия / Stable: **0.6.2**. Предыдущая документация ниже сохранена как история / Older documentation below is retained as history.

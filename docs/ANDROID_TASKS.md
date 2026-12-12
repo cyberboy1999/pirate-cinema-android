@@ -166,5 +166,5 @@ The historical checks below describe the previous candidate only. Current eviden
 - [x] Entire Russian TV suite11/11 PASS167.288s after diagnostic harness correction.
 - [x] Same APK20min ArtPlayer PASS:40samples,1172.068s timeline,1wrap,0bad samples.
 - [x] Final phone8/8, live RuTube picture/fullscreen/portrait/persistence, Rust/npm audits0; remaining limitations recorded.
-- [ ] Publish rc7 APK/checksum and RU/EN notes; verify remote digest.
+- [x] Published v0.6.3-rc.7 prerelease with APK/checksum/RU-EN notes/licenses; remote APK digest matches ae009829... (source5af04bd).
 - Physical-phone/handoff, real disk-full, spoken voice and API37 stripes remain unverified; stable0.6.2 unchanged.

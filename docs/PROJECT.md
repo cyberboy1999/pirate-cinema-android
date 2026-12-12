@@ -132,3 +132,5 @@ rc.7 resumed2026-12-11 after user stop: docs/ANDROID_PHONE_RC7_QA_2026-12-11.md 
 2026-12-11 Rust hardening: seven RustSec vulnerabilities resolved in Cargo.lock; uTP0.7 vendored solely to upgrade ringbuf0.5.3. Root tests3/3 PASS, audit zero vulnerabilities with remaining chrono maintenance warning. Android rebuilt-candidate checks pending; previous rc7 APK is stale. See ANDROID_RUST_SECURITY_2026-12-11.md.
 
 2026-12-12 resumed after host interruption. Installed final rc7 APK verified byte-for-byte (ae009829...). Prior final soak stopped at753.038s without completion and is NOT a20min PASS. Full11-case Russian TV regression with20min soak restarted. No release published yet.
+
+2026-12-12 published v0.6.3-rc.7 prerelease from5af04bd with APK, SHA256SUMS and licenses. GitHub asset digest exactly matches tested ae009829...; stable0.6.2 retained. Release: https://github.com/cyberboy1999/pirate-cinema-android/releases/tag/v0.6.3-rc.7 .
