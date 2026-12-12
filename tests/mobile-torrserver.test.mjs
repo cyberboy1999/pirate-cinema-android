@@ -266,7 +266,7 @@ test("mobile search keeps the full result set visible without secondary filters"
   assert.match(plugin,/@PluginMethod\s+public void warmup/);
   assert.match(plugin,/nativePrepareSearchIndex\(index\.getAbsolutePath\(\)\)/);
   assert.match(plugin,/File candidate = ensureIndex\(\)/);
-  assert.match(page,/section\s*===\s*"rutube"\s*\|\|\s*section\s*===\s*"library"/);
+  // PhoneUiTest verifies that the torrent FAB stays off the RuTube page.
   assert.match(css,/\.searchPage \.results\{height:calc\(100% - 56px\)\}/);
 });
 

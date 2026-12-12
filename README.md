@@ -1,10 +1,7 @@
-> **Текущий предварительный выпуск / Current prerelease:0.6.3-rc.4.**
-> [Проверки и ограничения / Validation and limitations](docs/RELEASE_ANDROID_0.6.3-rc.4.md).
-> Стабильная версия / Stable:0.6.2. Документация предыдущих версий ниже сохранена как история.
-
-> Ветка разработки / Development branch: **0.6.3-rc.6**, локальный кандидат / local candidate, не опубликован / unpublished.
-> Добавлены «Избранное» и «Смотреть позже» с backup/undo. / Favorites and Watch later with backup/undo.
-> [Проверки текущего кандидата / Candidate verification](docs/ANDROID_COLLECTIONS_QA_2026-12-09.md) · [npm audit](docs/ANDROID_DEPENDENCIES_QA_2026-12-09.md).
+> **Android 0.6.3-rc.7 — кандидат в релиз / release candidate.**
+> [Изменения, проверки и ограничения / Changes, validation and limitations](docs/RELEASE_ANDROID_0.6.3-rc.7.md).
+> [Исправления Rust / Rust security remediation](docs/ANDROID_RUST_SECURITY_2026-12-11.md).
+> Стабильная версия / Stable: **0.6.2**. Предыдущая документация ниже сохранена как история / Older documentation below is retained as history.
 
 # Pirate Cinema Android
 

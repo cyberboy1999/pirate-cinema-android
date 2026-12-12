@@ -1,3 +1,14 @@
+## Active rc.7 gate — 2026-12-11
+- [x] Phone UI fixes and dark native inset theme implemented; reviewed read-only.
+- [x] Fresh debug build for3ABIs completed after prior interruption; Node59/typecheck passed.
+- [x] Fresh full npm audit0advisories.
+- [x] Final signed release build/lint/signature/ABI16KiB checks PASS; APK ae009829... installed and byte-verified.
+- [x] Final API35 phone UI/native suite8/8 PASS187.703s, including current theme/IME assertions.
+- [ ] Signed-main TV regression incl owned native fixtures and actual torrent playback.
+- [ ] Visual real video, fullscreen/portrait restore on phone and TV D-pad.
+- [x] Fresh RustSec scan2026-12-12:0 known vulnerabilities, chrono maintenance warning retained.
+- No new publication or stable approval. See ANDROID_PHONE_RC7_QA_2026-12-11.md.
+
 ## Final rc.6 verification — 2026-12-09
 - [x] Signed-main 20-minute ArtPlayer soak PASS1/1,1237.419s total including preparation and final Back checks.
 - [x] Persistent trace40samples,1173.581s observed timeline progression,28294last decoded frames,1loop wrap;0paused/error/hidden samples.
@@ -142,3 +153,18 @@ The historical checks below describe the previous candidate only. Current eviden
 - [x] GitHub-публикация 0.6.3-rc.1 с RU/EN описанием, APK, SHA256SUMS и лицензиями; удалённый SHA256 APK совпал с локальным.
 
 Подробные доказательства: ANDROID_AUDIT_2026-12-03.md.
+
+## Rust security follow-up — 2026-12-11
+- [x] Resolve seven RustSec vulnerabilities and rustix unsoundness; zero vulnerability audit.
+- [x] Root Rust offline tests3/3 and formatting.
+- [x] uTP76 standard tests PASS; loss5 PASS, loss20 baseline-reproduced FAIL documented; all-ABI rebuild PASS.
+- [ ] Reinstall rebuilt APK and repeat Russian TV regression before publication.
+- [x] Chrono maintenance warning and severe-loss limitation retained in RU/EN release notes.
+
+## Final release gate — 2026-12-12 (supersedes pending checkpoints above)
+- [x] Final signed APK read back from TV; SHA256 ae009829... matches.
+- [x] Entire Russian TV suite11/11 PASS167.288s after diagnostic harness correction.
+- [x] Same APK20min ArtPlayer PASS:40samples,1172.068s timeline,1wrap,0bad samples.
+- [x] Final phone8/8, live RuTube picture/fullscreen/portrait/persistence, Rust/npm audits0; remaining limitations recorded.
+- [ ] Publish rc7 APK/checksum and RU/EN notes; verify remote digest.
+- Physical-phone/handoff, real disk-full, spoken voice and API37 stripes remain unverified; stable0.6.2 unchanged.

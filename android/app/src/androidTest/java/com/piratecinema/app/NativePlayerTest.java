@@ -43,6 +43,7 @@ public class NativePlayerTest {
     }
     @Test public void gearSelectsRealAudioAndSubtitlesAndRestoresSelection() throws Exception {
         var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();
+        assertTrue("Prepare multitrack-fixture.mkv in target external files before this test",new java.io.File(context.getExternalFilesDir(null),"multitrack-fixture.mkv").isFile());
         Intent intent=new Intent(context,NativePlayerActivity.class).setData(Uri.fromFile(new java.io.File(context.getExternalFilesDir(null),"multitrack-fixture.mkv"))).putExtra("title","Owned multitrack fixture");
         try(var scenario=androidx.test.core.app.ActivityScenario.<NativePlayerActivity>launch(intent)){
             long deadline=SystemClock.elapsedRealtime()+15000;boolean[] ready={false};
@@ -101,7 +102,7 @@ public class NativePlayerTest {
     }
     @Test public void resumePositionSurvivesActivityRecreation() throws Exception {
         var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();
-        org.junit.Assume.assumeTrue(context.getPackageName().endsWith(".dev"));
+        org.junit.Assume.assumeTrue(context.getPackageName().endsWith(".dev")||("true".equals(InstrumentationRegistry.getArguments().getString("phoneUi"))&&android.os.Build.MODEL.contains("sdk_gphone"))||("true".equals(InstrumentationRegistry.getArguments().getString("releaseTarget"))&&context.getPackageName().equals("com.piratecinema.app")));
         Activity activity=instrumentation.startActivitySync(new Intent(context,NativePlayerActivity.class)
             .setData(Uri.fromFile(new java.io.File(context.getExternalFilesDir(null),"fixture.mp4")))
             .putExtra("position",15000L).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -132,8 +133,9 @@ public class NativePlayerTest {
     @Test public void realVideoPauseSeekResumeAndRelease() throws Exception {
         var instrumentation=InstrumentationRegistry.getInstrumentation();
         var context=instrumentation.getTargetContext();
-        org.junit.Assume.assumeTrue(context.getPackageName().endsWith(".dev"));
+        org.junit.Assume.assumeTrue(context.getPackageName().endsWith(".dev")||("true".equals(InstrumentationRegistry.getArguments().getString("phoneUi"))&&android.os.Build.MODEL.contains("sdk_gphone"))||("true".equals(InstrumentationRegistry.getArguments().getString("releaseTarget"))&&context.getPackageName().equals("com.piratecinema.app")));
         String source=InstrumentationRegistry.getArguments().getString("source");
+        if(source==null)assertTrue("Prepare fixture.mp4 in target external files before this test",new java.io.File(context.getExternalFilesDir(null),"fixture.mp4").isFile());
         Activity activity=instrumentation.startActivitySync(new Intent(context,NativePlayerActivity.class)
             .setData(source==null?Uri.fromFile(new java.io.File(context.getExternalFilesDir(null),"fixture.mp4")):Uri.parse(source))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

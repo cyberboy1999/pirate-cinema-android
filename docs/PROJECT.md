@@ -1,6 +1,10 @@
 # Pirate Cinema Android — project overview
 
-## Current audit — 2026-12-09
+## Release candidate — 2026-12-12
+
+72/0.6.3-rc.7, SHA256 ae009829c4e7a37ac5f1c1c7a03cb67afd1fefe63c0d3dc07d5cd98a615e57d3. Russian TV11/11 PASS167.288s; same APK20min ArtPlayer PASS40samples/1wrap/0bad samples. API35 phone8/8; Rust/npm audits0known vulnerabilities with chrono maintenance warning. Final evidence and open coverage: [RU/EN release notes](RELEASE_ANDROID_0.6.3-rc.7.md). Older checkpoints below are historical and superseded.
+
+## Historical audit — 2026-12-09
 
 Published prerelease: 0.6.3-rc.4. Local candidate: 71/0.6.3-rc.6, signed with the same permanent identity. Favorites and Watch later are implemented as two local hash lists in one collections key. Backup schema3 includes lists; schemas1/2 remain readable without replacing current lists. Export and safety snapshots share currentBackup(), and schema3 restore only changes React state after transactional storage succeeds. Current source audit and missing Desktop capabilities: [ANDROID_AUDIT_2026-12-09.md](ANDROID_AUDIT_2026-12-09.md). RuTube now reuses the generation request guard (exact URL mode), invalidates input edits/unmount, binds playlist identity to accepted results, and closes its modal before parent navigation. Payload LRU remains disk-backed and bounded to 384 MiB. Historical isolated .dev instructions below are not the current TV test mode: signed-main instrumentation requires explicit releaseTarget=true and is removed after testing.
 
@@ -122,3 +126,9 @@ Root Back explicitly finishes MainActivity and stops TorrentService only when fi
 Build-tool security follow-up: scoped Capacitor CLI transitive overrides remove32 full-tree npm advisories (production-only scan had0). Frozen install, CLI CJS API smoke, sync and release build pass; APK and WebView JS hashes unchanged. See ANDROID_DEPENDENCIES_QA_2026-12-09.md. This does not certify Rust/Maven advisories.
 
 Final rc.6 physical verification:5/5 short tests57.2s plus signed-main20minute ArtPlayer soak1/1 PASS1237.419s incl preparation/Back. Installed APK hash verified, test package removed. See ANDROID_COLLECTIONS_QA_2026-12-09.md for loop/mute/cache/resource scope and remaining unverified phone/network/disk-full/speech scenarios.
+
+rc.7 resumed2026-12-11 after user stop: docs/ANDROID_PHONE_RC7_QA_2026-12-11.md records prior phone coverage and pending final theme/TV/video checks. Existing rc.6 soak is not rc.7 certification.
+
+2026-12-11 Rust hardening: seven RustSec vulnerabilities resolved in Cargo.lock; uTP0.7 vendored solely to upgrade ringbuf0.5.3. Root tests3/3 PASS, audit zero vulnerabilities with remaining chrono maintenance warning. Android rebuilt-candidate checks pending; previous rc7 APK is stale. See ANDROID_RUST_SECURITY_2026-12-11.md.
+
+2026-12-12 resumed after host interruption. Installed final rc7 APK verified byte-for-byte (ae009829...). Prior final soak stopped at753.038s without completion and is NOT a20min PASS. Full11-case Russian TV regression with20min soak restarted. No release published yet.
