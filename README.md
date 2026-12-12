@@ -1,19 +1,6 @@
-> **Android 0.6.3-rc.8 — предварительный выпуск / prerelease.**
-> [Скачать APK / Download APK](https://github.com/cyberboy1999/pirate-cinema-android/releases/tag/v0.6.3-rc.8).
-> [Изменения, проверки и ограничения / Changes, validation and limitations](docs/RELEASE_ANDROID_0.6.3-rc.8.md).
-> [Исправления Rust / Rust security remediation](docs/ANDROID_RUST_SECURITY_2026-12-11.md).
-> Стабильная версия / Stable: **0.6.2**. Предыдущая документация ниже сохранена как история / Older documentation below is retained as history.
-
 # Pirate Cinema Android
 
-> **0.6.3-rc.1 (предварительная версия):** добавлен встроенный Media3-плеер,
-> внешний системный плеер сохранён. Проверки и ограничения:
-> [Русский / English](docs/RELEASE_ANDROID_0.6.3-rc.1.md).
->
-> **0.6.3-rc.1 (prerelease):** built-in Media3 playback is now available;
-> the external system chooser remains supported. See the bilingual release
-> notes above for tested behavior and known limitations. The older 0.6.2
-> documentation below describes the previous external-player-only release.
+> **Android 0.6.3** · [Скачать APK / Download APK](https://github.com/cyberboy1999/pirate-cinema-android/releases/tag/v0.6.3) · [Проверки и ограничения / Validation and limitations](docs/RELEASE_ANDROID_0.6.3.md).
 
 [Русский](#русский) · [English](#english)
 
@@ -28,22 +15,22 @@ Pirate Cinema Android — локальное приложение для пои�
 - magnet-ссылки и `.torrent`-файлы;
 - локальный поиск по каталогу RuTor;
 - выбор файла, сезона и серии;
-- воспроизведение до полной загрузки через системный выбор видеоплеера;
+- воспроизведение до полной загрузки: ArtPlayer/hls.js, нативный Media3 и внешний плеер;
 - восстановление сохранённых раздач и отдельная история каждого файла;
 - RuTube: поиск, сохранённые ролики и плейлисты;
 - метаданные Cinemeta, включённые по умолчанию и отключаемые в настройках;
 - телефонный интерфейс и отдельная D-pad-навигация Android TV;
 - ограниченный sparse-LRU-кэш 384 МиБ вместо сохранения всего большого торрента;
-- ARM64 и ARMv7 в release APK, x86_64 в debug-сборке для эмулятора.
+- ARM64 и ARMv7 в APK; также включён x86_64 для совместимых устройств/эмуляторов.
 
 ### Установка
 
 1. Откройте [Releases](https://github.com/cyberboy1999/pirate-cinema-android/releases).
-2. Скачайте `Pirate-Cinema-Android-0.6.2-arm32-arm64.apk` и при необходимости
+2. Скачайте `Pirate-Cinema-Android-0.6.3-arm32-arm64.apk` и при необходимости
    сравните SHA-256 с `SHA256SUMS`.
 3. Разрешите установку из выбранного браузера или файлового менеджера.
-4. Установите любой внешний видеоплеер. Контейнеры, кодеки, дорожки и управление
-   воспроизведением зависят от выбранного плеера.
+4. Используйте встроенное воспроизведение или выберите установленный внешний плеер.
+   Поддержка контейнеров, кодеков и дорожек зависит от выбранного режима и устройства.
 
 Android может показать предупреждение для APK, установленного не из Google Play.
 Не устанавливайте APK из сторонних зеркал.
@@ -69,10 +56,10 @@ Rust JNI + librqbit
         ↓
 локальный HTTP Range stream
         ↓
-Android system player chooser
+ArtPlayer/hls.js / Media3 / Android system player chooser
 ```
 
-В текущей разрабатываемой версии встроены ArtPlayer/hls.js для совместимых потоков и нативный Media3 для остальных форматов; доступен внешний плеер. MPV и TorrServer не встроены. Каталог фильмов и сериалов Cinemeta кешируется локально. Проверки текущего кандидата: [отчёт](docs/ANDROID_PLAYER_CATALOG_QA_2026-12-05.md).
+Встроены ArtPlayer/hls.js для совместимых потоков и нативный Media3 для остальных форматов; доступен внешний плеер. MPV и TorrServer не встроены. Каталог фильмов и сериалов Cinemeta кешируется локально. Проверки выпуска: [отчёт](docs/RELEASE_ANDROID_0.6.3.md).
 
 ### Разработка и проверка
 
@@ -99,7 +86,7 @@ Release собирается только постоянным ключом:
 Скрипт проверяет typecheck, тесты, lint, package ID, сертификат, обе release ABI,
 16-КиБ ELF alignment и создаёт `SHA256SUMS`.
 
-### Проверенное состояние 0.6.1
+### Исторические проверки 0.6.1
 
 - 31 unit/regression test прошёл;
 - release lint и подписанная сборка прошли;
@@ -114,7 +101,7 @@ Release собирается только постоянным ключом:
 ### Ограничения
 
 - доступность и скорость зависят от пиров и сети;
-- совместимость контейнеров и кодеков зависит от внешнего плеера;
+- совместимость контейнеров, кодеков и дорожек зависит от режима плеера и устройства;
 - первый холодный поиск загружает и строит локальный индекс и может занять время;
 - воспроизведение защищённого DRM-контента не поддерживается;
 - приложение не предоставляет контент: пользователь отвечает за соблюдение
@@ -131,22 +118,22 @@ in the APK; no TorrServer instance or cloud account is required.
 - magnet links and `.torrent` files;
 - local RuTor catalogue search;
 - file, season and episode selection;
-- playback before a full download through the Android system player chooser;
+- playback before a full download: ArtPlayer/hls.js, native Media3 and external players;
 - restored torrent sessions and per-file playback history;
 - RuTube search, saved videos and playlists;
 - Cinemeta metadata enabled by default and switchable in Settings;
 - phone layout plus dedicated Android TV D-pad navigation;
 - a bounded 384 MiB sparse LRU cache instead of retaining an entire large torrent;
-- ARM64 and ARMv7 in the release APK, with x86_64 in debug builds for emulators.
+- ARM64 and ARMv7 in the APK; x86_64 is also included for compatible devices/emulators.
 
 ### Installation
 
 1. Open [Releases](https://github.com/cyberboy1999/pirate-cinema-android/releases).
-2. Download `Pirate-Cinema-Android-0.6.2-arm32-arm64.apk` and optionally verify
+2. Download `Pirate-Cinema-Android-0.6.3-arm32-arm64.apk` and optionally verify
    it against `SHA256SUMS`.
 3. Allow installation from the browser or file manager you used.
-4. Install an external video player. Container, codec, track and remote-control
-   support depend on that player.
+4. Use built-in playback or select an installed external player.
+   Container, codec and track support depends on the selected mode and device.
 
 Android may display a warning for APKs installed outside Google Play. Do not
 install APKs from third-party mirrors.
@@ -172,11 +159,11 @@ Rust JNI + librqbit
         ↓
 local HTTP Range stream
         ↓
-Android system player chooser
+ArtPlayer/hls.js / Media3 / Android system player chooser
 ```
 
-The Android package does not contain an embedded player, Artplayer, HLS.js, MPV
-or TorrServer.
+Browser-compatible streams use ArtPlayer/hls.js; Media3 handles native playback,
+with an external-player chooser available. MPV and TorrServer are not bundled.
 
 ### Development and verification
 
@@ -203,7 +190,7 @@ Production releases must use the permanent signing identity:
 The script verifies type checking, tests, lint, package ID, signing certificate,
 both release ABIs and 16 KiB ELF alignment, then produces `SHA256SUMS`.
 
-### Verified 0.6.1 status
+### Historical 0.6.1 validation
 
 - all 31 unit/regression tests pass;
 - release lint and the signed release build pass;
@@ -218,7 +205,7 @@ See `docs/ANDROID_RELEASE_0.6.1_QA.md` for the detailed QA record.
 ### Limitations
 
 - availability and startup speed depend on peers and network conditions;
-- container and codec compatibility depends on the selected external player;
+- container, codec and track compatibility depends on player mode and device;
 - the first cold search downloads and builds a local index and may take time;
 - DRM-protected playback is not supported;
 - the application does not provide media; users are responsible for complying

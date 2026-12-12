@@ -219,3 +219,32 @@ The historical checks below describe the previous candidate only. Current eviden
 - [x] Unbuffered HLS real503/recovery1/1 PASS6.207s; storage/exit5/5 PASS4.957s; magnet metadata/restoration.
 - [x] Equivalent production-bridge result tests replace hanging AndroidX trampoline; no runtime/APK changes.
 - [ ] Real physical Wi-Fi/mobile handoff needs USB (phone currently wireless ADB); actual ENOSPC and spoken voice unverified.
+
+## Stable0.6.3 candidate
+- [x] USB real physical handoff/outage/recovery1/1 PASS34.683s (cellularHTTPS200; media may be buffered).
+- [x] Dedicated QA emulator actual low-space pause/kernelENOSPC/space recovery1/1 PASS13.057s.
+- [ ] Build signed0.6.3/version74; repeat phone/TV and20min on final binary; publish onlyafterPASS.
+- No real phone storage filled; spokenvoice remains unverified optional capability.
+
+- [ ] USER fullscreen control clipping blocker confirmed by native-window geometry baselineFAIL; candidate74 not publishable.
+- [ ] Version75 measured nativeinsets+fullscreen-onlyCSS controls/settings fix; rebuild, visualphone andbounds regression, repeat finalchecks beforepublication.
+
+- [x] Final79 phone14/14 andfull-screen5min PASS; fullscreen bounds/initialDpadverifiedphone+TV.
+- [x] Final79 realtorrentFULLSCREEN20min PASS40samples/0bad.
+- [ ] BLOCKER: finalTV14/15; HLSmanual480p rendition switch stalls withbuffer15s (code79-tv-full-soak.txt). Stablepublication prohibiteduntilfixedandretested.
+
+
+## 2026-12-12 — возобновление USB QA, кандидат 82
+Телефон снова доступен по USB. Полный первый прогон: 14 тестов, 4 ошибки; три нативных теста запускались без необходимых fixture.mp4/multitrack-fixture.mkv (ошибка подготовки), HLS также завершился ошибкой. Повторный TV HLS 82 не прошёл выбор дорожки. Эти результаты не считаются успешными релизными проверками.
+В HlsPlaybackTest устранена гонка проверки старого экземпляра после смены качества: теперь требуется новый Hls/media. Выбор пункта ожидает существующий видимый пункт и проверяет факт клика вместо безусловного optional chaining. APK приложения не менялся. После исправления ожидания экземпляра отдельный phone HLS: 1/1 PASS 69.998 s; TV ещё FAIL. Запущены повторные проверки с ожиданием готовности меню и полный телефонный набор после восстановления тестовых файлов. Стабильный релиз заблокирован до итоговых результатов.
+
+
+## Итоговый gate 0.6.3 / versionCode 82 — 2026-12-12
+Этот итог заменяет незавершённые проверки старых кандидатов выше.
+- [x] Phone full 14/14 PASS 258.730 s; fullscreen real torrent 5 min 1/1 PASS 334.009 s; cleanup/no peers/storage 5/5 PASS 4.930 s.
+- [x] TV full 15/15 PASS 1382.824 s, real torrent fullscreen 20 min, 40 samples, 1 loop, 0 bad samples.
+- [x] Installed phone and TV APK SHA-256 equal 09f0575657a312b99a67867223d42d481da92b007f41acf68fbb7d2e34af4eb1.
+- [x] TypeScript, 61 JS tests, Rust fmt/3 tests, Rust/npm audits zero known vulnerabilities; chrono maintenance warning retained.
+- [x] Fix fullscreen insets/portal focus and HLS quality remount; independent review found no important issue. Test preparation/race failures retained, not counted as passes.
+- [ ] Publish exact tested APK and bilingual report; verify remote digest. No main-branch push.
+Подробный отчёт: RELEASE_ANDROID_0.6.3.md. Spoken voice / physical-phone disk exhaustion / severe-loss uTP remain explicit limitations.

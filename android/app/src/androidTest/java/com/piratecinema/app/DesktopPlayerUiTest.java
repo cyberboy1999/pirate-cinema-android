@@ -36,20 +36,36 @@ public class DesktopPlayerUiTest {
         until("(()=>{const v=document.querySelector('video');return Boolean(v&&v.videoWidth>0&&v.currentTime>2&&!v.paused)})()",90000);
         System.out.println("ART actual torrent dimensions/time: "+js("(()=>{const v=document.querySelector('video');return [v.videoWidth,v.videoHeight,v.currentTime]})()"));
         if("true".equals(InstrumentationRegistry.getArguments().getString("networkProbe"))){
-            assertTrue("Network switching is restricted to the emulator",android.os.Build.MODEL.contains("sdk_gphone"));
+            boolean physicalNetwork="true".equals(InstrumentationRegistry.getArguments().getString("physicalNetworkProbe"));
+            assertTrue("Network switching needs explicit USB physical opt-in or emulator",physicalNetwork||android.os.Build.MODEL.contains("sdk_gphone"));
             var connectivity=context.getSystemService(android.net.ConnectivityManager.class);
             var capabilities=connectivity.getNetworkCapabilities(connectivity.getActiveNetwork());
-            assertNotNull(capabilities);assertTrue("Expected emulator Wi-Fi",capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI));
+            assertNotNull(capabilities);assertTrue("Expected initial Wi-Fi",capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI));
             boolean dataEnabled=android.provider.Settings.Global.getInt(context.getContentResolver(),"mobile_data",1)!=0;
             try{
                 try(var command=new android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.getUiAutomation().executeShellCommand("svc wifi disable"))){command.readAllBytes();}
                 long handoffEnd=SystemClock.elapsedRealtime()+15000;
                 while(SystemClock.elapsedRealtime()<handoffEnd){var current=connectivity.getNetworkCapabilities(connectivity.getActiveNetwork());if(current==null||!current.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))break;Thread.sleep(150);}
-                System.out.println("Emulator Wi-Fi disabled; fallback network="+connectivity.getActiveNetwork());
+                if(physicalNetwork){
+                    long mobileEnd=SystemClock.elapsedRealtime()+60000;
+                    android.net.Network mobile=null;
+                    while(SystemClock.elapsedRealtime()<mobileEnd){var candidate=connectivity.getActiveNetwork();var caps=connectivity.getNetworkCapabilities(candidate);if(caps!=null&&caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)&&caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)){mobile=candidate;break;}Thread.sleep(150);}
+                    assertNotNull("Physical cellular default network unavailable",mobile);
+                    for(int dnsAttempt=0;dnsAttempt<5;dnsAttempt++){
+                        var request=(java.net.HttpURLConnection)mobile.openConnection(new java.net.URL("https://api.github.com/zen"));request.setUseCaches(false);request.setConnectTimeout(15000);request.setReadTimeout(15000);
+                        try{assertEquals("Bound cellular HTTPS request",200,request.getResponseCode());try(var input=request.getInputStream()){assertTrue(input.read()!=-1);}break;}
+                        catch(java.net.UnknownHostException notReady){System.out.println("CELL_DNS_NOT_READY attempt="+dnsAttempt);if(dnsAttempt==4)throw notReady;Thread.sleep(1500);}
+                        finally{request.disconnect();}
+                    }
+                    js("window.qaMobilePosition=document.querySelector('video').currentTime;true");
+                    until("document.querySelector('video').currentTime>qaMobilePosition+2&&!document.querySelector('video').paused",30000);
+                    System.out.println("PASS physical Wi-Fi to cellular: bound HTTPS200 and advancing playback (media may be buffered)");
+                }
+                System.out.println("Wi-Fi disabled; fallback network="+connectivity.getActiveNetwork());
                 try(var command=new android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.getUiAutomation().executeShellCommand("svc data disable"))){command.readAllBytes();}
                 long deadline=SystemClock.elapsedRealtime()+15000;
                 while(connectivity.getActiveNetwork()!=null&&SystemClock.elapsedRealtime()<deadline)Thread.sleep(150);
-                assertNull("Emulator must actually lose its default network",connectivity.getActiveNetwork());
+                assertNull("Device must actually lose its default network",connectivity.getActiveNetwork());
                 Thread.sleep(10000);
                 assertEquals("Offline playback screen must remain mounted","true",js("Boolean(document.querySelector('.desktop-player-surface'))"));
             }finally{
@@ -58,12 +74,17 @@ public class DesktopPlayerUiTest {
             }
             long deadline=SystemClock.elapsedRealtime()+30000;
             while(connectivity.getActiveNetwork()==null&&SystemClock.elapsedRealtime()<deadline)Thread.sleep(150);
-            assertNotNull("Emulator network must recover",connectivity.getActiveNetwork());
+            assertNotNull("Device network must recover",connectivity.getActiveNetwork());
+            if(physicalNetwork){
+                long wifiEnd=SystemClock.elapsedRealtime()+45000;boolean wifi=false;
+                while(SystemClock.elapsedRealtime()<wifiEnd){var caps=connectivity.getNetworkCapabilities(connectivity.getActiveNetwork());if(caps!=null&&caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)){wifi=true;break;}Thread.sleep(150);}
+                assertTrue("Default network must return to Wi-Fi",wifi);
+            }
             js("document.querySelector('.desktop-player [role=alert] button')?.click();document.querySelector('video')?.play();true");
             until("document.querySelector('video')?.videoWidth>0&&!document.querySelector('video').paused&&!document.querySelector('video').error",60000);
             js("window.qaNetworkPosition=document.querySelector('video').currentTime;true");
             until("document.querySelector('video').currentTime>qaNetworkPosition+2",30000);
-            System.out.println("PASS actual emulator Wi-Fi loss/recovery; cached data may mask rebuffering");
+            System.out.println("PASS actual device network loss/recovery; cached data may mask rebuffering");
         }
         js("document.querySelector('video').pause();true");assertEquals("true",js("document.querySelector('video').paused"));
         js("document.querySelector('video').currentTime=120;document.querySelector('video').play();true");
@@ -80,6 +101,10 @@ public class DesktopPlayerUiTest {
             assertEquals("Loop should resume at start","false",js("document.querySelector('video').paused"));
         }
         int soakSeconds=Integer.parseInt(InstrumentationRegistry.getArguments().getString("artSoakSeconds","0"));
+        if(soakSeconds>0&&"true".equals(InstrumentationRegistry.getArguments().getString("artSoakFullscreen"))){
+            js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('.desktop-player-surface').__art.fullscreenWeb=true;true");
+            until("document.querySelector('.desktop-player-surface').__art.fullscreenWeb",5000);
+        }
         if(soakSeconds>0){
             try(var reset=new java.io.FileOutputStream(new java.io.File(context.getExternalFilesDir(null),"art-soak-trace.jsonl"))){reset.write(new byte[0]);}
             js("document.querySelector('video').loop=true;document.querySelector('video').muted=true;true");

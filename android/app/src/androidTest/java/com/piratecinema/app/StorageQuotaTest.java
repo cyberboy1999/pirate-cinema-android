@@ -34,6 +34,38 @@ public class StorageQuotaTest {
             assertEquals(0,stats.getJSONObject("live").getJSONObject("snapshot").getJSONObject("peer_stats").getInt("live"));
         }finally{request("POST","/torrents/"+id+"/delete",null);}
     }
+    @Test(timeout=90000) public void actualSpacePressurePausesAndRecoversOnIsolatedEmulator()throws Exception{
+        var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();
+        org.junit.Assume.assumeTrue("Explicit isolated debuggable emulator only","true".equals(InstrumentationRegistry.getArguments().getString("storagePressure"))&&android.os.Build.MODEL.contains("sdk_gphone")&&(context.getApplicationInfo().flags&android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
+        instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        long ready=System.currentTimeMillis()+15000;while(System.currentTimeMillis()<ready){try{request("GET","/",null);break;}catch(Exception error){Thread.sleep(200);}}
+        long free=new android.os.StatFs(context.getFilesDir().getAbsolutePath()).getAvailableBytes();
+        assertTrue("Only a small dedicated emulator volume is eligible",free>300L*1024*1024&&free<8L*1024*1024*1024);
+        String name="owned-pressure.bin";var encoded=new ByteArrayOutputStream();encoded.write(("d4:infod6:lengthi1e4:name"+name.length()+":"+name+"12:piece lengthi16384e6:pieces20:").getBytes(StandardCharsets.US_ASCII));encoded.write(MessageDigest.getInstance("SHA-1").digest(new byte[]{0}));encoded.write("ee".getBytes(StandardCharsets.US_ASCII));
+        int id=request("POST","/torrents",encoded.toByteArray()).getInt("id");
+        File allocation=new File(context.getFilesDir(),"owned-qa-space-pressure.tmp");assertFalse("Do not replace an existing file",allocation.exists());
+        try{
+            long liveEnd=System.currentTimeMillis()+15000;while(!"live".equals(request("GET","/torrents/"+id+"/stats/v1",null).optString("state"))&&System.currentTimeMillis()<liveEnd)Thread.sleep(100);
+            assertEquals("live",request("GET","/torrents/"+id+"/stats/v1",null).getString("state"));
+            try(RandomAccessFile file=new RandomAccessFile(allocation,"rw")){
+                long target=new android.os.StatFs(context.getFilesDir().getAbsolutePath()).getAvailableBytes()-96L*1024*1024;
+                Os.posix_fallocate(file.getFD(),0,target);
+                assertTrue("Actual available bytes must cross the reserve",new android.os.StatFs(context.getFilesDir().getAbsolutePath()).getAvailableBytes()<128L*1024*1024);
+                long pauseEnd=System.currentTimeMillis()+20000;boolean paused=false;
+                while(System.currentTimeMillis()<pauseEnd){if("paused".equals(request("GET","/torrents/"+id+"/stats/v1",null).getString("state"))){paused=true;break;}Thread.sleep(250);}
+                assertTrue("Real low space must pause the owned torrent",paused);assertFalse(TorrentService.storageWarning.isEmpty());
+                long remaining=new android.os.StatFs(context.getFilesDir().getAbsolutePath()).getAvailableBytes();
+                try{Os.posix_fallocate(file.getFD(),target,remaining+8L*1024*1024);fail("Expected actual ENOSPC");}catch(android.system.ErrnoException expected){assertEquals(android.system.OsConstants.ENOSPC,expected.errno);}
+            }
+        }finally{
+            if(allocation.exists())assertTrue("Delete only the owned pressure file",allocation.delete());
+            request("POST","/torrents/"+id+"/delete",null);
+        }
+        assertTrue("Free space must return",new android.os.StatFs(context.getFilesDir().getAbsolutePath()).getAvailableBytes()>128L*1024*1024);
+        long clearEnd=System.currentTimeMillis()+15000;while(!TorrentService.storageWarning.isEmpty()&&System.currentTimeMillis()<clearEnd)Thread.sleep(250);
+        assertEquals("Storage warning must clear after recovery","",TorrentService.storageWarning);
+        System.out.println("PASS real emulator low-space pause, kernel ENOSPC and space/warning recovery");
+    }
     @Test public void alreadyPausedJobCannotPreventOtherJobsBeingPaused()throws Exception{
         var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();
         org.junit.Assume.assumeTrue("Isolated QA only",context.getPackageName().endsWith(".qa"));
