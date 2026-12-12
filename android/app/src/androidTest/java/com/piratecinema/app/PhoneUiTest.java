@@ -23,7 +23,7 @@ public class PhoneUiTest {
     private void until(String expression)throws Exception{long end=android.os.SystemClock.elapsedRealtime()+15000;while(android.os.SystemClock.elapsedRealtime()<end){if("true".equals(js(expression)))return;Thread.sleep(150);}fail("UI condition: "+expression);}
     private Activity activity;
     @Before public void launchPhone()throws Exception{
-        org.junit.Assume.assumeTrue("Explicit isolated emulator only","true".equals(InstrumentationRegistry.getArguments().getString("phoneUi"))&&android.os.Build.MODEL.contains("sdk_gphone"));
+        org.junit.Assume.assumeTrue("Explicit phone QA only","true".equals(InstrumentationRegistry.getArguments().getString("phoneUi"))&&(android.os.Build.MODEL.contains("sdk_gphone")||("true".equals(InstrumentationRegistry.getArguments().getString("physicalPhone"))&&"true".equals(InstrumentationRegistry.getArguments().getString("releaseTarget")))));
         var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();
         activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));instrumentation.runOnMainSync(()->web=find(activity.getWindow().getDecorView()));assertNotNull(web);
         until("Boolean(document.querySelector('nav'))");

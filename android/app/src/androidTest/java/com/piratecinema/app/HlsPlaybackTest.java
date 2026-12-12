@@ -34,13 +34,14 @@ public class HlsPlaybackTest {
         }
         assertTrue("Owned master playlist missing",new File(directory,"master.m3u8").isFile());
         var blocked=new java.util.concurrent.atomic.AtomicBoolean(false);
+        var blockedRequests=new java.util.concurrent.atomic.AtomicInteger();
         Throwable primaryFailure=null;
         ServerSocket server=new ServerSocket(19090,8,InetAddress.getByName("127.0.0.1"));server.setSoTimeout(200);
         ExecutorService workers=Executors.newFixedThreadPool(4);
         Thread listener=new Thread(()->{while(!server.isClosed())try{var socket=server.accept();workers.submit(()->{try(var client=socket){
             client.setSoTimeout(5000);var input=new BufferedReader(new InputStreamReader(client.getInputStream(),java.nio.charset.StandardCharsets.US_ASCII));String request=input.readLine();if(request==null)return;
             for(String line;(line=input.readLine())!=null&&!line.isEmpty();){}
-            if(blocked.get()){client.getOutputStream().write("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));return;}
+            if(blocked.get()){blockedRequests.incrementAndGet();client.getOutputStream().write("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));return;}
             System.out.println("OWNED HLS HTTP "+request);String name=URI.create(request.split(" ")[1]).getPath().substring(1);File file=new File(directory,name).getCanonicalFile();
             if(!file.getPath().startsWith(directory.getCanonicalPath()+File.separator)||!file.isFile()||file.length()>4*1024*1024)return;
             String type=name.endsWith("m3u8")?"application/vnd.apple.mpegurl":name.endsWith("vtt")?"text/vtt":"video/mp2t";
@@ -83,6 +84,25 @@ public class HlsPlaybackTest {
                 instrumentation.runOnMainSync(()->context.startActivity(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
                 until("!document.hidden&&Boolean(document.querySelector('video'))");
                 assertEquals("Background must preserve paused position","true",js("document.querySelector('video').paused&&Math.abs(document.querySelector('video').currentTime-qaBackgroundTime)<1"));
+                if("true".equals(InstrumentationRegistry.getArguments().getString("lockProbe"))){
+                    var keyguard=context.getSystemService(android.app.KeyguardManager.class);
+                    assertFalse("Do not automate a protected lock screen",keyguard.isDeviceSecure());
+                    instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_SLEEP);
+                    try {
+                    long powerEnd=android.os.SystemClock.elapsedRealtime()+5000;
+                    var power=context.getSystemService(android.os.PowerManager.class);
+                    while(power.isInteractive()&&android.os.SystemClock.elapsedRealtime()<powerEnd)Thread.sleep(100);
+                    assertFalse("Display must really sleep",power.isInteractive());
+                    until("document.hidden&&document.querySelector('video').paused");
+                    Thread.sleep(2000);
+                    } finally {
+                    instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_WAKEUP);
+                    try(var command=new android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.getUiAutomation().executeShellCommand("wm dismiss-keyguard"))){command.readAllBytes();}
+                    }
+                    until("!document.hidden&&document.querySelector('video').paused");
+                    assertEquals("Lock must preserve paused position","true",js("Math.abs(document.querySelector('video').currentTime-qaBackgroundTime)<1"));
+                    System.out.println("PASS physical screen sleep/wake and unlocked-keyguard restoration");
+                }
                 js("document.querySelector('.desktop-player-surface').__art.fullscreenWeb=true;true");
                 long rotationEnd=android.os.SystemClock.elapsedRealtime()+10000;
                 while(context.getResources().getConfiguration().orientation!=android.content.res.Configuration.ORIENTATION_LANDSCAPE&&android.os.SystemClock.elapsedRealtime()<rotationEnd)Thread.sleep(100);
@@ -95,6 +115,20 @@ public class HlsPlaybackTest {
                 js("document.querySelector('video').play();true");
                 until("!document.querySelector('video').paused&&document.querySelector('video').currentTime>qaBackgroundTime+.5");
                 System.out.println("PASS HLS real background, pause/position preservation and landscape/portrait Back");
+            }
+
+            if("true".equals(InstrumentationRegistry.getArguments().getString("rebufferProbe"))){
+                blockedRequests.set(0);blocked.set(true);
+                try{
+                    js("window.qaRebufferAt=document.querySelector('video').currentTime;qaHls.stopLoad();qaHls.trigger(Hls.Events.BUFFER_FLUSHING,{startOffset:0,endOffset:Infinity});qaHls.startLoad(qaRebufferAt);true");
+                    until("document.querySelector('video').readyState<3",15000);
+                    long blockedEnd=android.os.SystemClock.elapsedRealtime()+30000;
+                    while(blockedRequests.get()==0&&android.os.SystemClock.elapsedRealtime()<blockedEnd)Thread.sleep(100);
+                    assertTrue("Actual HLS segment requests must fail while unbuffered",blockedRequests.get()>0);
+                }finally{blocked.set(false);}
+                js("const retry=document.querySelector('.desktop-player [role=alert] button');if(retry)retry.click();else{qaHls.startLoad(document.querySelector('video').currentTime);document.querySelector('video').play()}true");
+                until("(()=>{const v=document.querySelector('video');return v.videoWidth>0&&!v.paused&&!v.error&&(v.currentTime>qaRebufferAt+1||v.currentTime<qaRebufferAt-1)})()",60000);
+                System.out.println("PASS unbuffered HLS HTTP503 segment failure/recovery, blockedRequests="+blockedRequests.get());
             }
 
             if("true".equals(InstrumentationRegistry.getArguments().getString("retryProbe"))){

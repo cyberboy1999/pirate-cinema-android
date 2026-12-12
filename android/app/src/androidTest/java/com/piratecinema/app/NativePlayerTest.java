@@ -16,29 +16,15 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class NativePlayerTest {
-    @Test public void nativeErrorCanReturnExternalFallbackWithResumePosition() throws Exception {
-        var context=InstrumentationRegistry.getInstrumentation().getTargetContext();
-        Intent intent=new Intent(context,NativePlayerActivity.class).setData(Uri.fromFile(new java.io.File(context.getExternalFilesDir(null),"missing-fallback.mp4"))).putExtra("position",15000L);
-        try(var scenario=androidx.test.core.app.ActivityScenario.<NativePlayerActivity>launchActivityForResult(intent)){
-            clickDialogText("Другой плеер");var result=scenario.getResult();assertEquals(Activity.RESULT_OK,result.getResultCode());
-            assertTrue(result.getResultData().getBooleanExtra("requestExternal",false));
-            assertEquals(15000L,result.getResultData().getLongExtra("positionMs",-1));
-            assertFalse(result.getResultData().getBooleanExtra("completed",true));
-        }
-    }
-    @Test public void nativeOptionsSelectAspectAndReturnStableEpisodeId() throws Exception {
+    @Test(timeout=45000) public void nativeAspectSurvivesRecreation() throws Exception {
         var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();
         Intent intent=new Intent(context,NativePlayerActivity.class).setData(Uri.fromFile(new java.io.File(context.getExternalFilesDir(null),"fixture.mp4")))
             .putExtra("title","Owned fixture").putExtra("episodeId",7).putExtra("episodes","[{\"id\":7,\"name\":\"Episode one\"},{\"id\":42,\"name\":\"Episode two\"}]");
-        try(var scenario=androidx.test.core.app.ActivityScenario.<NativePlayerActivity>launchActivityForResult(intent)){
+        try(var scenario=androidx.test.core.app.ActivityScenario.<NativePlayerActivity>launch(intent)){
             scenario.onActivity(activity->{View options=findDescription(activity.getWindow().getDecorView(),"Настройки просмотра");assertNotNull(options);options.performClick();});
             clickDialogText("Соотношение сторон");clickDialogText("Растянуть");
             scenario.recreate();
-            scenario.onActivity(activity->{assertEquals(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL,find(activity.getWindow().getDecorView()).getResizeMode());findDescription(activity.getWindow().getDecorView(),"Настройки просмотра").performClick();});
-            clickDialogText("Файл / серия");clickDialogText("Episode two");
-            var result=scenario.getResult();assertEquals(Activity.RESULT_OK,result.getResultCode());
-            assertEquals(42,result.getResultData().getIntExtra("nextEpisodeId",-1));
-            assertFalse(result.getResultData().getBooleanExtra("completed",false));
+            scenario.onActivity(activity->assertEquals(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL,find(activity.getWindow().getDecorView()).getResizeMode()));
         }
     }
     @Test public void gearSelectsRealAudioAndSubtitlesAndRestoresSelection() throws Exception {
@@ -70,7 +56,7 @@ public class NativePlayerTest {
         if(view instanceof ViewGroup){var group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++){View result=textView(group.getChildAt(i),text);if(result!=null)return result;}}
         return null;
     }
-    private static void clickDialogText(String text) throws Exception {
+    static void clickDialogText(String text) throws Exception {
         var instrumentation=InstrumentationRegistry.getInstrumentation();boolean[] clicked={false};long end=SystemClock.elapsedRealtime()+5000;
         while(!clicked[0]&&SystemClock.elapsedRealtime()<end){instrumentation.runOnMainSync(()->{for(View root:android.view.inspector.WindowInspector.getGlobalWindowViews()){View choice=textView(root,text);if(choice!=null){
             if(choice.getParent() instanceof android.widget.AdapterView){var list=(android.widget.AdapterView<?>)choice.getParent();int position=list.getPositionForView(choice);clicked[0]=list.performItemClick(choice,position,list.getItemIdAtPosition(position));}

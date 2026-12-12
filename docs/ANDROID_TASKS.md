@@ -212,3 +212,10 @@ The historical checks below describe the previous candidate only. Current eviden
 - [x] TV10-quality-cycle +retry/watchdog/native background repeat2/2 PASS93.054s.
 - [x]20min final-binary metrics and new test results saved in bilingual stable-gate report; release notes updated without replacing APK.
 - Remaining stable gates above are open, not claimed PASS.
+
+## Physical phone — 2026-12-12
+- [x] Signed rc8 clean install/hash and Russian first-run UI via Computer Use/scrcpy.
+- [x] Full13/13 PASS206.542s incl IME/tabs/import/native/HLS/lock/rotate/bridge result/real torrent.
+- [x] Unbuffered HLS real503/recovery1/1 PASS6.207s; storage/exit5/5 PASS4.957s; magnet metadata/restoration.
+- [x] Equivalent production-bridge result tests replace hanging AndroidX trampoline; no runtime/APK changes.
+- [ ] Real physical Wi-Fi/mobile handoff needs USB (phone currently wireless ADB); actual ENOSPC and spoken voice unverified.
