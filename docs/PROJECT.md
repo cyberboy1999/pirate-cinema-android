@@ -216,5 +216,7 @@ Candidate82 APK09f0575657a312b99a67867223d42d481da92b007f41acf68fbb7d2e34af4eb1 
 - [x] Installed phone and TV APK SHA-256 equal 09f0575657a312b99a67867223d42d481da92b007f41acf68fbb7d2e34af4eb1.
 - [x] TypeScript, 61 JS tests, Rust fmt/3 tests, Rust/npm audits zero known vulnerabilities; chrono maintenance warning retained.
 - [x] Fix fullscreen insets/portal focus and HLS quality remount; independent review found no important issue. Test preparation/race failures retained, not counted as passes.
-- [ ] Publish exact tested APK and bilingual report; verify remote digest. No main-branch push.
+- [x] Published stable v0.6.3, source 2e8beca8c5af856b8e52e3d6fcbc2c1e18ed45c2; GitHub latest/draft=false/prerelease=false and uploaded APK digest verified. No main-branch push.
 Подробный отчёт: RELEASE_ANDROID_0.6.3.md. Spoken voice / physical-phone disk exhaustion / severe-loss uTP remain explicit limitations.
+
+Публикация: https://github.com/cyberboy1999/pirate-cinema-android/releases/tag/v0.6.3 — APK 39174601 bytes, SHA-256 09f0575657a312b99a67867223d42d481da92b007f41acf68fbb7d2e34af4eb1. Подписанный кандидат82 установлен на обоих устройствах; тестовые APK удалены, русский первый экран открыт.
