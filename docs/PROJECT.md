@@ -146,3 +146,5 @@ Resumed after approval-review usage-limit failure. The rejected keyboard edit ha
 Final keyboard candidate d436c183...: API35 debug phone9/9 PASS240.855s, including explicit IME dismissal and owned HLS retry/watchdog with instrumentation-assets preparation. TV final12-case rerun active. Native helper reviewed, no important findings. Earlier phone failures (IME dismissal and unrelated public-peer preparation) retained; HLS fixture preparation now targets the same owned loopback media as decoding. No new release published yet.
 
 Final rc8 gate: signed d436c183... TV12/12 PASS200.498s; same-source API35 debug9/9 PASS240.855s; typecheck/61Node/fresh npm audit PASS. APK ZIP contains no HLS instrumentation fixtures; includes ARMv7/ARM64 and x86_64. Prior cd826...20min result remains explicitly separate. Publishing prerelease, stable0.6.2 unchanged.
+
+Published v0.6.3-rc.8 prerelease from67b4e4a. GitHub API confirms uploaded APK digest sha256:d436c183268cf4926dbeeccba8ba5770ead277a4231600802817ce68a6c71ff8. APK/checksums/licenses/RU-EN notes available; stable0.6.2 retained.

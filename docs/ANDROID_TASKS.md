@@ -197,3 +197,5 @@ The historical checks below describe the previous candidate only. Current eviden
 - [x] Earlier cd826...20min PASS1443.721s documented separately; final binary has no repeated20min certification.
 - [ ] Publish rc8 prerelease and verify GitHub asset digest.
 - Stable0.6.2 and previously documented unverified physical-phone/network/disk-full/speech limits remain.
+
+- [x] Published v0.6.3-rc.8 from67b4e4a; remote uploaded APK digest matches d436c183... . README points to new prerelease; stable0.6.2 unchanged.
