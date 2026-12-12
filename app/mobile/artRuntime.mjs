@@ -40,3 +40,25 @@ export function hlsLoader(Hls){
     }
   };
 }
+
+// User-facing playback errors never expose raw native/HTTP exception payloads.
+export function playbackError(reason,english=false){
+  const message=String(reason?.message??reason??'');
+  const tr=(ru,en)=>english?en:ru;
+  if(/cancelled|canceled|отменен|отменён/i.test(message))return tr('Подготовка потока отменена. Повторите попытку.','Stream preparation was cancelled. Try again.');
+  if(/HTTP (?:401|403|404|410)\b/i.test(message))return tr('Видео недоступно или требует авторизации. Выберите другой ролик.','Video is unavailable or requires sign-in. Choose another video.');
+  if(/HTTP 429\b/i.test(message))return tr('Сервис временно ограничил запросы. Повторите попытку позже.','The service has limited requests. Try again later.');
+  if(/network|timeout|timed out|resolve host|connection|сеть|подключени|тайм.?аут/i.test(message))return tr('Не удалось загрузить поток. Проверьте подключение и повторите попытку.','Could not load the stream. Check your connection and try again.');
+  if(/нет подходящего видеоплеера/i.test(message))return tr('На устройстве нет подходящего видеоплеера. Установите плеер или выберите ArtPlayer.','No compatible player is installed. Install a player or choose ArtPlayer.');
+  return tr('Не удалось подготовить воспроизведение. Повторите попытку или выберите другой плеер.','Could not prepare playback. Try again or choose another player.');
+}
+
+// Sample every five seconds; tiny HLS nudges are not sustained playback progress.
+export function playbackHealth(previous,sample,now){
+  const position=Number.isFinite(sample.time)?sample.time:0;
+  const active=sample.ready&&!sample.paused&&!sample.ended&&!sample.hidden;
+  const threshold=Math.max(.2,Number.isFinite(sample.rate)&&sample.rate>0?sample.rate:1);
+  const advanced=previous&&(position<previous.position-1||position-previous.position>threshold);
+  const waitingSince=active&&!advanced?(previous?.waitingSince??now):null;
+  return {position,waitingSince,stalled:waitingSince!==null&&now-waitingSince>=30000};
+}

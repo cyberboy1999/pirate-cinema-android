@@ -25,6 +25,17 @@ public class PlatformToolsPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void hideKeyboard(PluginCall call) {
+        android.app.Activity activity=getActivity();
+        if(activity==null||activity.isFinishing()||activity.isDestroyed()){call.resolve();return;}
+        activity.runOnUiThread(()->{
+            if(!activity.isFinishing()&&!activity.isDestroyed())
+                androidx.core.view.WindowCompat.getInsetsController(activity.getWindow(),activity.getWindow().getDecorView()).hide(androidx.core.view.WindowInsetsCompat.Type.ime());
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
     public void openDependency(PluginCall call) {
         String dependency = call.getString("dependency", "");
         String packageName;

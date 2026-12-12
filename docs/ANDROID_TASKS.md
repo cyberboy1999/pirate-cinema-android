@@ -168,3 +168,32 @@ The historical checks below describe the previous candidate only. Current eviden
 - [x] Final phone8/8, live RuTube picture/fullscreen/portrait/persistence, Rust/npm audits0; remaining limitations recorded.
 - [x] Published v0.6.3-rc.7 prerelease with APK/checksum/RU-EN notes/licenses; remote APK digest matches ae009829... (source5af04bd).
 - Physical-phone/handoff, real disk-full, spoken voice and API37 stripes remain unverified; stable0.6.2 unchanged.
+
+## Active rc8 — 2026-12-12
+- [x] Diagnose incorrect fatal-network codec error, raw playback errors, cancelled-prepare spinner.
+- [x] Implement localized errors and explicit Retry; preserve position before first successful seek, dispose old player/HLS.
+- [x] Typecheck and60Node tests PASS (before final position guard; recheck pending).
+- [ ] HLS retry/pre-ready saved-position/device regressions and full signed TV suite.
+- [ ] New signed APK,20min soak, Russian/right-monitor visual checks, release RU/EN and digest verification.
+- rc7 remains published; rc8 not yet built/published.
+
+- [x] rc7 baseline with owned HLS fixture reproduces fatal-network misclassification (FAIL50.852s). Earlier attempt failed in cleanup and is not counted; cleanup now uses Back and preserves original failures.
+- [x] Revised retry ownership in SystemPlayer refreshes source and preparation; child guards initial saved position and suppresses delayed ArtPlayer auto-reconnect URL resets; hls.js retries retained.
+- [x] Independent revised-code review: no important remaining issues; mechanical design detector0findings.
+
+- [x] Initial rc8 HLS recovery passed standalone32.273s and3repeats31.752/31.244/38.763s;2earlier quality stalls retained as failures, root cause not declared proven.
+- [x] Use next-fragment quality switch (nextLevel) and monotonic30s playback-stall watchdog;61Node/typecheck pass; independent review no important defects.
+- [ ] Final watchdog/nextLevel APK revalidation (earlier local e844ecc... build predates final monotonic clock-only edit).
+
+- [x] Watchdog/next-fragment HLS standalone PASS76.676s on local e844ecc... build; final monotonic-clock build is cd8260a5... .
+- [x] Final cd8260a5... installed; HLS recovery first scenario PASS in12-case TV suite; remaining cases/20min pending.
+- [ ] API35 debug phone9-case suite active (8existing+HLS retry/watchdog); owned public Sintel imported paused through loopback API for test shell.
+- No new publication yet; rc7 unchanged.
+
+## Final rc8 gate (supersedes pending rc8 checkpoints above)
+- [x] Signed d436c183... TV12/12 PASS200.498s including actual torrent playback.
+- [x] API35 same-source debug phone9/9 PASS240.855s including explicit IME dismissal.
+- [x] Typecheck/61Node/fresh npm audit; signed APK hash, no instrumentation media in public APK.
+- [x] Earlier cd826...20min PASS1443.721s documented separately; final binary has no repeated20min certification.
+- [ ] Publish rc8 prerelease and verify GitHub asset digest.
+- Stable0.6.2 and previously documented unverified physical-phone/network/disk-full/speech limits remain.

@@ -109,3 +109,15 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// Synthetic media belongs only to instrumentation, never to the public APK.
+def hlsTestAssets = layout.buildDirectory.dir('generated/hls-test-assets')
+tasks.register('prepareHlsTestAssets', Copy) {
+    from rootProject.file('../release-local/generated-hls/hls-fixture')
+    include '*.m3u8', '*.ts', '*.vtt'
+    into hlsTestAssets.map { it.dir('hls-fixture') }
+}
+android.sourceSets.androidTest.assets.srcDir(hlsTestAssets)
+tasks.matching { it.name in ['mergeDebugAndroidTestAssets', 'mergeReleaseAndroidTestAssets'] }.configureEach {
+    dependsOn tasks.named('prepareHlsTestAssets')
+}

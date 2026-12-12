@@ -20,17 +20,27 @@ public class HlsPlaybackTest {
     private WebView web;
     private static WebView find(View v){if(v instanceof WebView)return (WebView)v;if(v instanceof ViewGroup){var g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){var found=find(g.getChildAt(i));if(found!=null)return found;}}return null;}
     private String js(String source)throws Exception{var latch=new CountDownLatch(1);String[] result={null};InstrumentationRegistry.getInstrumentation().runOnMainSync(()->web.evaluateJavascript(source,value->{result[0]=value;latch.countDown();}));assertTrue(latch.await(10,TimeUnit.SECONDS));return result[0];}
-    private void until(String expression)throws Exception{long end=android.os.SystemClock.elapsedRealtime()+30000;while(android.os.SystemClock.elapsedRealtime()<end){if("true".equals(js(expression)))return;Thread.sleep(150);}fail("HLS condition: "+expression+"; diagnostics="+js("JSON.stringify({error:window.qaHlsError,hasHls:!!window.qaHls,body:document.body.innerText.slice(-2500),supported:window.Hls?.isSupported(),video:document.querySelector('video')?.readyState,src:document.querySelector('video')?.currentSrc,alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.textContent)})"));}
+    private void until(String expression)throws Exception{until(expression,30000);}
+    private void until(String expression,long timeout)throws Exception{long end=android.os.SystemClock.elapsedRealtime()+timeout;while(android.os.SystemClock.elapsedRealtime()<end){if("true".equals(js(expression)))return;Thread.sleep(150);}fail("HLS condition: "+expression+"; diagnostics="+js("JSON.stringify({events:window.qaHlsEvents||[],level:window.qaHls?.media?window.qaHls.currentLevel:null,next:window.qaHls?.media?window.qaHls.nextLoadLevel:null,audio:window.qaHls?.media?window.qaHls.audioTrack:null,error:window.qaHlsError,hasHls:!!window.qaHls,body:document.body.innerText.slice(-2500),supported:window.Hls?.isSupported(),video:document.querySelector('video')?.readyState,src:document.querySelector('video')?.currentSrc,alerts:[...document.querySelectorAll('[role=alert]')].map(e=>e.textContent)})"));}
     private void select(String label)throws Exception{js("[...document.querySelectorAll('.art-setting-item')].find(e=>e.getBoundingClientRect().height>0&&e.textContent.includes("+org.json.JSONObject.quote(label)+"))?.click();true");}
     @Test public void actualHlsQualityAudioSubtitleControls()throws Exception{
         org.junit.Assume.assumeTrue("Explicit fixture/network test only","true".equals(InstrumentationRegistry.getArguments().getString("ownedHls")));
-        var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();assertTrue(context.getPackageName().endsWith(".dev"));
-        File directory=new File(context.getExternalFilesDir(null),"hls-fixture");assertTrue("Generate/push the owned fixture first",new File(directory,"master.m3u8").isFile());
+        var instrumentation=InstrumentationRegistry.getInstrumentation();var context=instrumentation.getTargetContext();assertTrue(context.getPackageName().endsWith(".dev")||("true".equals(InstrumentationRegistry.getArguments().getString("releaseTarget"))&&context.getPackageName().equals("com.piratecinema.app")));
+        File directory=new File(context.getCacheDir(),"qa-hls-fixture");assertTrue(directory.isDirectory()||directory.mkdirs());
+        var assets=instrumentation.getContext().getAssets();String[] fixtureNames=assets.list("hls-fixture");assertTrue("Run scripts/new-hls-fixture.ps1 before assembling instrumentation",fixtureNames!=null&&fixtureNames.length>0);
+        for(String name:fixtureNames){
+            assertTrue("Only owned flat media files are accepted",name.matches("[A-Za-z0-9._-]+\\.(m3u8|ts|vtt)"));
+            try(var source=assets.open("hls-fixture/"+name);var output=new FileOutputStream(new File(directory,name))){byte[] buffer=new byte[8192];int count;while((count=source.read(buffer))!=-1)output.write(buffer,0,count);}
+        }
+        assertTrue("Owned master playlist missing",new File(directory,"master.m3u8").isFile());
+        var blocked=new java.util.concurrent.atomic.AtomicBoolean(false);
+        Throwable primaryFailure=null;
         ServerSocket server=new ServerSocket(19090,8,InetAddress.getByName("127.0.0.1"));server.setSoTimeout(200);
         ExecutorService workers=Executors.newFixedThreadPool(4);
         Thread listener=new Thread(()->{while(!server.isClosed())try{var socket=server.accept();workers.submit(()->{try(var client=socket){
             client.setSoTimeout(5000);var input=new BufferedReader(new InputStreamReader(client.getInputStream(),java.nio.charset.StandardCharsets.US_ASCII));String request=input.readLine();if(request==null)return;
             for(String line;(line=input.readLine())!=null&&!line.isEmpty();){}
+            if(blocked.get()){client.getOutputStream().write("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));return;}
             System.out.println("OWNED HLS HTTP "+request);String name=URI.create(request.split(" ")[1]).getPath().substring(1);File file=new File(directory,name).getCanonicalFile();
             if(!file.getPath().startsWith(directory.getCanonicalPath()+File.separator)||!file.isFile()||file.length()>4*1024*1024)return;
             String type=name.endsWith("m3u8")?"application/vnd.apple.mpegurl":name.endsWith("vtt")?"text/vtt":"video/mp2t";
@@ -39,28 +49,11 @@ public class HlsPlaybackTest {
         }catch(Exception ignored){}});}catch(SocketTimeoutException ignored){}catch(Exception error){if(server.isClosed())return;}},"owned-hls-http");listener.setDaemon(true);listener.start();
         try{
             Activity activity=instrumentation.startActivitySync(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));instrumentation.runOnMainSync(()->web=find(activity.getWindow().getDecorView()));assertNotNull(web);until("Boolean(document.querySelector('nav'))");
-            // Instrumentation restarts the QA engine; restore the owned peer explicitly.
-            String base="http://127.0.0.1:3030/torrents/f4daa394e7d2d51f9aaee95d3905f8b16c78da96";
-            long engineDeadline=android.os.SystemClock.elapsedRealtime()+20000;boolean engineReady=false;
-            while(android.os.SystemClock.elapsedRealtime()<engineDeadline){
-                var probe=(HttpURLConnection)new URL("http://127.0.0.1:3030/torrents").openConnection();
-                try{probe.setConnectTimeout(500);probe.setReadTimeout(500);if(probe.getResponseCode()==200){engineReady=true;break;}}catch(IOException ignored){}finally{probe.disconnect();}
-                Thread.sleep(200);
-            }
-            assertTrue("QA engine did not start",engineReady);
-            for(String endpoint:new String[]{"start","add_peers"}){
-                var connection=(HttpURLConnection)new URL(base+"/"+endpoint).openConnection();
-                try{connection.setRequestMethod("POST");connection.setConnectTimeout(5000);connection.setReadTimeout(5000);connection.setDoOutput(true);
-                    try(var out=connection.getOutputStream()){out.write((endpoint.equals("add_peers")?"127.0.0.1:16081":"").getBytes(java.nio.charset.StandardCharsets.US_ASCII));}
-                    assertTrue("Owned torrent preparation HTTP "+connection.getResponseCode(),connection.getResponseCode()<500);
-                }finally{connection.disconnect();}
-            }
-            var prefill=(HttpURLConnection)new URL(base+"/stream/0/owned-large-fixture.mp4").openConnection();
-            try{prefill.setRequestProperty("Range","bytes=0-65535");prefill.setReadTimeout(20000);try(var input=prefill.getInputStream()){byte[] buffer=new byte[8192];int count,total=0;while((count=input.read(buffer))!=-1)total+=count;assertEquals(65536,total);}}finally{prefill.disconnect();}
+            js("[...document.querySelectorAll('nav button')].find(b=>['Настройки','Settings'].includes(b.textContent.trim()))?.click();true");until("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Русский')");js("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Русский').click();true");until("[...document.querySelectorAll('nav button')].some(b=>b.textContent.trim()==='Медиатека')");
             // Replace only the test media URL, preserving production HLS decoding and menu code.
-            js("Object.defineProperty(window,'Artplayer',{configurable:true,set(value){window.qaArtClass=value},get(){return window.qaArtClass&&new Proxy(window.qaArtClass,{construct(target,args){return Reflect.construct(target,[{...args[0],url:'http://127.0.0.1:19090/master.m3u8',type:'m3u8',muted:true}],target)}})}});Object.defineProperty(window,'Hls',{configurable:true,set(value){window.qaHlsClass=value},get(){return window.qaHlsClass&&new Proxy(window.qaHlsClass,{construct(target,args){window.qaHls=Reflect.construct(target,args,target);window.qaHls.on(target.Events.ERROR,(_,data)=>window.qaHlsError={details:data.details,fatal:data.fatal,reason:data.reason});return window.qaHls}})}});[...document.querySelectorAll('nav button')].find(b=>b.textContent.trim()==='Медиатека').click();true");
-            until("[...document.querySelectorAll('button strong')].some(b=>b.textContent.includes('owned-large-fixture'))");
-            js("[...document.querySelectorAll('button')].find(b=>b.querySelector('strong')&&b.textContent.includes('owned-large-fixture')).click();true");
+            js("window.qaHlsHistory=localStorage.getItem('pirate-cinema-mobile-history');window.qaHlsNativeOriginal=Capacitor.nativePromise;Capacitor.nativePromise=function(plugin,method,options){if(plugin==='ExternalPlayer'&&method==='prepare')return qaHlsNativeOriginal.call(this,plugin,method,{...options,url:'http://127.0.0.1:19090/master.m3u8'});return qaHlsNativeOriginal.apply(this,arguments)};window.qaArtClass=window.Artplayer;window.qaHlsClass=window.Hls;Object.defineProperty(window,'Artplayer',{configurable:true,set(value){window.qaArtClass=value},get(){return window.qaArtClass&&new Proxy(window.qaArtClass,{construct(target,args){return Reflect.construct(target,[{...args[0],url:'http://127.0.0.1:19090/master.m3u8',type:'m3u8',muted:true}],target)}})}});Object.defineProperty(window,'Hls',{configurable:true,set(value){window.qaHlsClass=value},get(){return window.qaHlsClass&&new Proxy(window.qaHlsClass,{construct(target,args){window.qaHls=Reflect.construct(target,args,target);window.qaHlsEvents=[];window.qaHls.on(target.Events.ERROR,(_,data)=>{window.qaHlsError={details:data.details,fatal:data.fatal,reason:data.reason};qaHlsEvents.push({kind:'error',details:data.details,fatal:data.fatal,reason:data.reason,buffer:data.bufferInfo});if(qaHlsEvents.length>40)qaHlsEvents.shift()});for(const kind of [target.Events.LEVEL_SWITCHING,target.Events.LEVEL_SWITCHED,target.Events.FRAG_LOADING,target.Events.FRAG_BUFFERED])window.qaHls.on(kind,(_,data)=>{qaHlsEvents.push({kind,level:data.level??data.frag?.level,sn:data.frag?.sn,start:data.frag?.start,end:data.frag?.end});if(qaHlsEvents.length>40)qaHlsEvents.shift()});return window.qaHls}})}});[...document.querySelectorAll('nav button')].find(b=>b.textContent.trim()==='Медиатека').click();true");
+            until("[...document.querySelectorAll('button strong')].some(b=>b.textContent.includes('Sintel'))");
+            js("[...document.querySelectorAll('button')].find(b=>b.querySelector('strong')&&b.textContent.includes('Sintel')).click();true");
             until("Boolean([...document.querySelectorAll('button')].find(b=>['Воспроизвести','Сначала'].includes(b.textContent.trim())))");
             js("[...document.querySelectorAll('button')].find(b=>['Воспроизвести','Сначала'].includes(b.textContent.trim())).click();true");
             until("Boolean(window.qaHls&&document.querySelector('video')?.videoWidth>0&&document.querySelector('video').currentTime>1)");
@@ -69,7 +62,48 @@ public class HlsPlaybackTest {
             until("window.qaHls.currentLevel>=0&&window.qaHls.levels[window.qaHls.currentLevel].height===480");
             js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('.desktop-player-surface').__art.setting.show=true;true");select("Звуковая дорожка");select("Russian owned");until("window.qaHls.audioTrack===1");
             js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('.desktop-player-surface').__art.setting.show=true;true");select("Субтитры");select("English captions");until("window.qaHls.subtitleTrack===0&&window.qaHls.subtitleDisplay");
+
+            if("true".equals(InstrumentationRegistry.getArguments().getString("retryProbe"))){
+                js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('video').currentTime=4;true");
+                until("document.querySelector('video').currentTime>=4&&!document.querySelector('video').seeking");
+                js("document.querySelector('video').pause();window.qaResume=document.querySelector('video').currentTime;window.qaOldHls=qaHls;window.qaOldArt=document.querySelector('.desktop-player-surface').__art;qaOldArt.fullscreenWeb=true;qaHls.trigger(Hls.Events.ERROR,{type:Hls.ErrorTypes.NETWORK_ERROR,details:Hls.ErrorDetails.FRAG_LOAD_ERROR,fatal:true});true");
+                until("document.querySelector('.desktop-player [role=alert]')?.textContent.includes('Проверьте подключение')");
+                assertEquals("Error recovery must be visible outside fullscreen","false",js("document.querySelector('.desktop-player-surface').__art.fullscreenWeb"));
+                blocked.set(true);
+                js("document.querySelector('.desktop-player [role=alert] button').click();true");
+                until("window.qaHls!==window.qaOldHls&&Boolean(document.querySelector('video'))");
+                assertEquals("Old ArtPlayer must be destroyed","true",js("qaOldArt.isDestroy"));
+                assertEquals("Old HLS must release its media","true",js("qaOldHls.media===null"));
+                assertEquals("Blocked source must not have decoded metadata","0",js("document.querySelector('video').readyState"));
+                js("qaHls.trigger(Hls.Events.ERROR,{type:Hls.ErrorTypes.NETWORK_ERROR,details:Hls.ErrorDetails.MANIFEST_LOAD_ERROR,fatal:true});true");
+                until("Boolean(document.querySelector('.desktop-player [role=alert] button'))");
+                blocked.set(false);
+                js("document.querySelector('.desktop-player [role=alert] button').click();true");
+                until("document.querySelector('video')?.videoWidth>0&&!document.querySelector('video').paused&&document.querySelector('video').currentTime>=qaResume-.5&&document.querySelector('video').currentTime<qaResume+4");
+                assertEquals("Only one player instance may remain","1",js("Artplayer.instances.length"));
+                js("window.qaPrepareOriginal=Capacitor.nativePromise;window.qaCancelNext=true;Capacitor.nativePromise=function(plugin,method,options){if(plugin==='ExternalPlayer'&&method==='prepare'&&qaCancelNext){qaCancelNext=false;return Promise.resolve({ok:false,cancelled:true})}return qaPrepareOriginal.apply(this,arguments)};qaHls.trigger(Hls.Events.ERROR,{type:Hls.ErrorTypes.NETWORK_ERROR,details:Hls.ErrorDetails.FRAG_LOAD_ERROR,fatal:true});true");
+                until("Boolean(document.querySelector('.desktop-player [role=alert] button'))");
+                js("document.querySelector('.desktop-player [role=alert] button').click();true");
+                until("document.querySelector('.system-player [role=alert]')?.textContent.includes('Подготовка потока отменена')");
+                assertEquals("Cancelled preparation must not spin forever","false",js("Boolean(document.querySelector('.system-player [role=status]'))"));
+                js("document.querySelector('.player-choices button').click();true");
+                until("document.querySelector('video')?.videoWidth>0&&!document.querySelector('video').paused&&document.querySelector('video').currentTime>=qaResume-.5");
+                assertEquals("Retry must clear the error","false",js("Boolean(document.querySelector('.system-player [role=alert]'))"));
+                js("document.querySelector('video').playbackRate=0;true");
+                assertEquals("Stall probe must retain play intent","false",js("document.querySelector('video').paused"));
+                until("document.querySelector('.desktop-player [role=alert]')?.textContent.includes('Воспроизведение остановилось')",45000);
+                var screenshot=instrumentation.getUiAutomation().takeScreenshot();assertNotNull("Stall UI screenshot",screenshot);
+                try(var output=new FileOutputStream(new File(context.getExternalFilesDir(null),"hls-stall-ui.png"))){assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,output));}finally{screenshot.recycle();}
+                js("document.querySelector('.desktop-player [role=alert] button').focus();true");
+                instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_DPAD_CENTER);
+                until("document.querySelector('video')?.videoWidth>0&&!document.querySelector('video').paused&&document.querySelector('video').playbackRate>0&&document.querySelector('video').currentTime>=qaResume-.5");
+
+            }
             System.out.println("PASS owned HLS: decoded video, 2 qualities, 2 audio tracks, subtitle selection through gear");
-        }finally{server.close();workers.shutdownNow();listener.join(1000);}
+        }catch(Exception|AssertionError failure){primaryFailure=failure;throw failure;}finally{
+            try{if(web!=null){for(int i=0;i<3&&"true".equals(js("Boolean(document.querySelector('.desktop-player-surface'))"));i++){instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);Thread.sleep(350);}js("[...document.querySelectorAll('nav button')].find(b=>['Главная','Home'].includes(b.textContent.trim()))?.click();true");until("!document.querySelector('.desktop-player-surface')");js("if(window.qaHlsNativeOriginal)Capacitor.nativePromise=qaHlsNativeOriginal;if(window.qaHlsHistory===null)localStorage.removeItem('pirate-cinema-mobile-history');else if(typeof window.qaHlsHistory==='string')localStorage.setItem('pirate-cinema-mobile-history',qaHlsHistory);true");instrumentation.runOnMainSync(()->web.reload());}}
+            catch(Exception|AssertionError cleanup){if(primaryFailure!=null)primaryFailure.addSuppressed(cleanup);else throw cleanup;}
+            finally{server.close();workers.shutdownNow();listener.join(1000);File[] owned=directory.listFiles();if(owned!=null)for(File file:owned)if(file.isFile()&&file.getName().matches("[A-Za-z0-9._-]+\\.(m3u8|ts|vtt)"))file.delete();directory.delete();}
+        }
     }
 }

@@ -47,7 +47,7 @@ public class PhoneUiTest {
         js("var input=document.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Phone query');input.dispatchEvent(new Event('input',{bubbles:true}));true");
         until("document.querySelector('input').value==='Phone query'");
         js("document.querySelector('form').requestSubmit();true");until("document.body.textContent.includes('Phone fixture')");
-        end=android.os.SystemClock.elapsedRealtime()+8000;while(ime()&&android.os.SystemClock.elapsedRealtime()<end)Thread.sleep(100);assertFalse("Submitted search must dismiss IME",ime());
+        end=android.os.SystemClock.elapsedRealtime()+8000;while(ime()&&android.os.SystemClock.elapsedRealtime()<end)Thread.sleep(100);assertFalse("Submitted search must dismiss IME; DOM focus="+js("document.activeElement?.tagName"),ime());
         assertEquals("Result actions overflow","true",js("[...document.querySelectorAll('article button')].every(b=>b.scrollWidth<=b.clientWidth+1)"));
         nav("Library");assertEquals("Library inherited search query","\"\"",js("document.querySelector('input').value"));
         js("var input=document.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Library only');input.dispatchEvent(new Event('input',{bubbles:true}));true");until("document.querySelector('input').value==='Library only'");
