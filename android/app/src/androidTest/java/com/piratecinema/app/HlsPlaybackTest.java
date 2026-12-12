@@ -63,6 +63,40 @@ public class HlsPlaybackTest {
             js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('.desktop-player-surface').__art.setting.show=true;true");select("Звуковая дорожка");select("Russian owned");until("window.qaHls.audioTrack===1");
             js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('.desktop-player-surface').__art.setting.show=true;true");select("Субтитры");select("English captions");until("window.qaHls.subtitleTrack===0&&window.qaHls.subtitleDisplay");
 
+            int qualityCycles=Integer.parseInt(InstrumentationRegistry.getArguments().getString("qualityCycles","0"));
+            for(int cycle=0;cycle<qualityCycles;cycle++){
+                String quality=cycle%2==0?"240p":"480p";
+                int height=cycle%2==0?240:480;
+                js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('.desktop-player-surface').__art.setting.show=true;true");
+                select("Качество");select(quality);
+                until("window.qaHls.currentLevel>=0&&window.qaHls.levels[window.qaHls.currentLevel].height==="+height,45000);
+                js("document.querySelector('.desktop-player-surface').__art.setting.show=false;window.qaCycleTime=document.querySelector('video').currentTime;true");
+                until("(()=>{const v=document.querySelector('video');return v.videoWidth>0&&!v.paused&&!v.error&&(v.currentTime>qaCycleTime+1||v.currentTime<qaCycleTime-1)})()",15000);
+                assertEquals("Quality cycle must not require recovery","false",js("Boolean(document.querySelector('.desktop-player [role=alert]'))"));
+                System.out.println("PASS quality cycle="+cycle+" height="+height);
+            }
+
+            if("true".equals(InstrumentationRegistry.getArguments().getString("lifecycleProbe"))){
+                js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('video').pause();window.qaBackgroundTime=document.querySelector('video').currentTime;true");
+                instrumentation.runOnMainSync(()->activity.moveTaskToBack(true));
+                until("document.hidden&&document.querySelector('video').paused");
+                instrumentation.runOnMainSync(()->context.startActivity(new Intent(context,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+                until("!document.hidden&&Boolean(document.querySelector('video'))");
+                assertEquals("Background must preserve paused position","true",js("document.querySelector('video').paused&&Math.abs(document.querySelector('video').currentTime-qaBackgroundTime)<1"));
+                js("document.querySelector('.desktop-player-surface').__art.fullscreenWeb=true;true");
+                long rotationEnd=android.os.SystemClock.elapsedRealtime()+10000;
+                while(context.getResources().getConfiguration().orientation!=android.content.res.Configuration.ORIENTATION_LANDSCAPE&&android.os.SystemClock.elapsedRealtime()<rotationEnd)Thread.sleep(100);
+                assertEquals(android.content.res.Configuration.ORIENTATION_LANDSCAPE,context.getResources().getConfiguration().orientation);
+                instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+                rotationEnd=android.os.SystemClock.elapsedRealtime()+10000;
+                while(context.getResources().getConfiguration().orientation!=android.content.res.Configuration.ORIENTATION_PORTRAIT&&android.os.SystemClock.elapsedRealtime()<rotationEnd)Thread.sleep(100);
+                assertEquals(android.content.res.Configuration.ORIENTATION_PORTRAIT,context.getResources().getConfiguration().orientation);
+                until("Boolean(document.querySelector('.desktop-player-surface')?.__art)&&!document.querySelector('.desktop-player-surface').__art.fullscreenWeb");
+                js("document.querySelector('video').play();true");
+                until("!document.querySelector('video').paused&&document.querySelector('video').currentTime>qaBackgroundTime+.5");
+                System.out.println("PASS HLS real background, pause/position preservation and landscape/portrait Back");
+            }
+
             if("true".equals(InstrumentationRegistry.getArguments().getString("retryProbe"))){
                 js("document.querySelector('.desktop-player-surface').__art.setting.show=false;document.querySelector('video').currentTime=4;true");
                 until("document.querySelector('video').currentTime>=4&&!document.querySelector('video').seeking");

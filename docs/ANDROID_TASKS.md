@@ -199,3 +199,16 @@ The historical checks below describe the previous candidate only. Current eviden
 - Stable0.6.2 and previously documented unverified physical-phone/network/disk-full/speech limits remain.
 
 - [x] Published v0.6.3-rc.8 from67b4e4a; remote uploaded APK digest matches d436c183... . README points to new prerelease; stable0.6.2 unchanged.
+
+## Stable-gate follow-up (published binary)
+- [x] Exact published rc8 APK20min PASS1219.049s;40samples,1171.958s timeline,1wrap,0bad.
+- [x] Added native background,10HLS quality switches, HLS lifecycle/fullscreen portrait restore and real emulator network outage/recovery tests.
+- [x] No-peer/sparse/reserve/symlink-safe-cleanup/root exit5/5; Rust fmt/unit3/3/audit0 repeated.
+- [ ] TV10-quality-cycle repeat completing.
+- [ ] Physical-phone lifecycle/lock/network and uncached rebuffering; no USB phone currently attached.
+- [ ] Real ENOSPC remains unverified (guard/reserve checks passed, disk not filled).
+- Prerelease retained pending physical coverage; no duplicate APK release needed for test/docs-only changes.
+
+- [x] TV10-quality-cycle +retry/watchdog/native background repeat2/2 PASS93.054s.
+- [x]20min final-binary metrics and new test results saved in bilingual stable-gate report; release notes updated without replacing APK.
+- Remaining stable gates above are open, not claimed PASS.

@@ -35,6 +35,36 @@ public class DesktopPlayerUiTest {
         until("Boolean(document.querySelector('.desktop-player-surface')?.__art)",45000);
         until("(()=>{const v=document.querySelector('video');return Boolean(v&&v.videoWidth>0&&v.currentTime>2&&!v.paused)})()",90000);
         System.out.println("ART actual torrent dimensions/time: "+js("(()=>{const v=document.querySelector('video');return [v.videoWidth,v.videoHeight,v.currentTime]})()"));
+        if("true".equals(InstrumentationRegistry.getArguments().getString("networkProbe"))){
+            assertTrue("Network switching is restricted to the emulator",android.os.Build.MODEL.contains("sdk_gphone"));
+            var connectivity=context.getSystemService(android.net.ConnectivityManager.class);
+            var capabilities=connectivity.getNetworkCapabilities(connectivity.getActiveNetwork());
+            assertNotNull(capabilities);assertTrue("Expected emulator Wi-Fi",capabilities.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI));
+            boolean dataEnabled=android.provider.Settings.Global.getInt(context.getContentResolver(),"mobile_data",1)!=0;
+            try{
+                try(var command=new android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.getUiAutomation().executeShellCommand("svc wifi disable"))){command.readAllBytes();}
+                long handoffEnd=SystemClock.elapsedRealtime()+15000;
+                while(SystemClock.elapsedRealtime()<handoffEnd){var current=connectivity.getNetworkCapabilities(connectivity.getActiveNetwork());if(current==null||!current.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))break;Thread.sleep(150);}
+                System.out.println("Emulator Wi-Fi disabled; fallback network="+connectivity.getActiveNetwork());
+                try(var command=new android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.getUiAutomation().executeShellCommand("svc data disable"))){command.readAllBytes();}
+                long deadline=SystemClock.elapsedRealtime()+15000;
+                while(connectivity.getActiveNetwork()!=null&&SystemClock.elapsedRealtime()<deadline)Thread.sleep(150);
+                assertNull("Emulator must actually lose its default network",connectivity.getActiveNetwork());
+                Thread.sleep(10000);
+                assertEquals("Offline playback screen must remain mounted","true",js("Boolean(document.querySelector('.desktop-player-surface'))"));
+            }finally{
+                try(var command=new android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.getUiAutomation().executeShellCommand(dataEnabled?"svc data enable":"svc data disable"))){command.readAllBytes();}
+                try(var command=new android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.getUiAutomation().executeShellCommand("svc wifi enable"))){command.readAllBytes();}
+            }
+            long deadline=SystemClock.elapsedRealtime()+30000;
+            while(connectivity.getActiveNetwork()==null&&SystemClock.elapsedRealtime()<deadline)Thread.sleep(150);
+            assertNotNull("Emulator network must recover",connectivity.getActiveNetwork());
+            js("document.querySelector('.desktop-player [role=alert] button')?.click();document.querySelector('video')?.play();true");
+            until("document.querySelector('video')?.videoWidth>0&&!document.querySelector('video').paused&&!document.querySelector('video').error",60000);
+            js("window.qaNetworkPosition=document.querySelector('video').currentTime;true");
+            until("document.querySelector('video').currentTime>qaNetworkPosition+2",30000);
+            System.out.println("PASS actual emulator Wi-Fi loss/recovery; cached data may mask rebuffering");
+        }
         js("document.querySelector('video').pause();true");assertEquals("true",js("document.querySelector('video').paused"));
         js("document.querySelector('video').currentTime=120;document.querySelector('video').play();true");
         until("document.querySelector('video').currentTime>121&&!document.querySelector('video').seeking",60000);

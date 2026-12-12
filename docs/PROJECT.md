@@ -148,3 +148,7 @@ Final keyboard candidate d436c183...: API35 debug phone9/9 PASS240.855s, includi
 Final rc8 gate: signed d436c183... TV12/12 PASS200.498s; same-source API35 debug9/9 PASS240.855s; typecheck/61Node/fresh npm audit PASS. APK ZIP contains no HLS instrumentation fixtures; includes ARMv7/ARM64 and x86_64. Prior cd826...20min result remains explicitly separate. Publishing prerelease, stable0.6.2 unchanged.
 
 Published v0.6.3-rc.8 prerelease from67b4e4a. GitHub API confirms uploaded APK digest sha256:d436c183268cf4926dbeeccba8ba5770ead277a4231600802817ce68a6c71ff8. APK/checksums/licenses/RU-EN notes available; stable0.6.2 retained.
+
+Final published rc8 binary soak PASS1219.049s,40samples/1171.958s timeline/1wrap/0bad. Additional API35 tests: native background +10quality cycles2/2; HLS lifecycle/orientation+10cycles+retry1/1; actual emulator network loss/recovery realtorrent1/1; storage/nopeer/cleanup/exit5/5. Physical phone absent; stable gate report ANDROID_STABLE_GATE_2026-12-12.md. Public APK unchanged; test-only changes independently reviewed.
+
+TV follow-up2/2 PASS93.054s:10actual HLS quality switches+retry/watchdog and native background release/resume. Final binary unchanged. rc8 release notes updated with fresh QA report; stable promotion blocked by unavailable physical-phone coverage and unverified uncached network rebuffering.

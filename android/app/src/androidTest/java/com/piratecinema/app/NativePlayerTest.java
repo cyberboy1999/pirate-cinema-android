@@ -125,6 +125,25 @@ public class NativePlayerTest {
             current[0].finish();
         });
     }
+    @Test public void backgroundReleasesAndResumeRestoresVideo() throws Exception {
+        var context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        assertTrue(new java.io.File(context.getExternalFilesDir(null),"fixture.mp4").isFile());
+        Intent intent=new Intent(context,NativePlayerActivity.class).setData(Uri.fromFile(new java.io.File(context.getExternalFilesDir(null),"fixture.mp4"))).putExtra("position",10000L);
+        try(var scenario=androidx.test.core.app.ActivityScenario.<NativePlayerActivity>launch(intent)){
+            PlayerView[] old={null};
+            long deadline=SystemClock.elapsedRealtime()+15000;boolean[] ready={false};
+            while(!ready[0]&&SystemClock.elapsedRealtime()<deadline){scenario.onActivity(a->{var p=find(a.getWindow().getDecorView()).getPlayer();ready[0]=p!=null&&p.getPlaybackState()==Player.STATE_READY&&p.getCurrentPosition()>=10000;});Thread.sleep(100);}
+            assertTrue("Initial native playback missing",ready[0]);
+            scenario.onActivity(a->{old[0]=find(a.getWindow().getDecorView());old[0].getPlayer().pause();});
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(()->assertNull("Background surface must release decoder",old[0].getPlayer()));
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+            ready[0]=false;deadline=SystemClock.elapsedRealtime()+15000;
+            while(!ready[0]&&SystemClock.elapsedRealtime()<deadline){scenario.onActivity(a->{var p=find(a.getWindow().getDecorView()).getPlayer();ready[0]=p!=null&&p.getPlaybackState()==Player.STATE_READY;});Thread.sleep(100);}
+            assertTrue("Resumed native playback missing",ready[0]);
+            scenario.onActivity(a->{var p=find(a.getWindow().getDecorView()).getPlayer();assertTrue("Background position lost",p.getCurrentPosition()>=10000);assertFalse("Paused video restarted",p.getPlayWhenReady());});
+        }
+    }
     private static PlayerView find(View view){
         if(view instanceof PlayerView)return (PlayerView)view;
         if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++){PlayerView result=find(group.getChildAt(i));if(result!=null)return result;}}

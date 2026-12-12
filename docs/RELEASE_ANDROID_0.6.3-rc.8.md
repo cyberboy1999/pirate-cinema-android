@@ -27,3 +27,8 @@ Limitations: earlier intermittent quality-switch stall cause remains unproven. C
 
 ## APK
 VersionCode73, ARMv7+ARM64 (also includes x86_64). SHA256: d436c183268cf4926dbeeccba8ba5770ead277a4231600802817ce68a6c71ff8.
+
+## Дополнительная проверка / Follow-up validation — 2026-12-12
+Тот же опубликованный APK прошёл новый20-минутный прогон реального торрента на Tanix: PASS1219.049с вместе с подготовкой,40отсчётов,1171.958с продвижения,1цикл,0плохих отсчётов. На API35 дополнительно проверены10смен качества, фон/возврат, landscape/portrait/Back, реальный обрыв обоих сетевых каналов и восстановление, отсутствие пиров, очистка и выход. Подробный отчёт и ограничения: [проверки стабильности](https://github.com/cyberboy1999/pirate-cinema-android/blob/codex/android-production-readiness/docs/ANDROID_STABLE_GATE_2026-12-12.md).
+
+The exact published APK now also passed a fresh20-minute real-torrent run on Tanix (1219.049s including setup;40samples,1171.958s timeline progress,one wrap,no bad samples). Added emulator checks cover quality cycling, lifecycle/orientation, real loss/recovery of both network channels, no peers and cleanup. Physical-phone and uncached network rebuffering remain unverified; this remains a prerelease. See the linked gate report.
